@@ -18,6 +18,7 @@ private final class FakeIdentity: IdentityService, @unchecked Sendable {
         expiresIn: 600
     )
     var startError: (any Error)?
+    var completeError: (any Error)?
     private(set) var redeemed: [String] = []
     private(set) var submitted: [VerificationMethod] = []
 
@@ -37,6 +38,7 @@ private final class FakeIdentity: IdentityService, @unchecked Sendable {
 
     func completeMitIDVerification(reference: String) async throws {
         redeemed.append(reference)
+        if let completeError { throw completeError }
     }
 }
 
@@ -308,15 +310,46 @@ struct MitIDVerifierTests {
         #expect(outcome == .cancelled)
     }
 
-    @Test("MitID's own refusal reasons map to cancel or expiry")
+    @Test("the server's reasons map to cancel, expiry or their own messages")
     func reasons() async {
-        let identity = FakeIdentity()
-        let denied = ScriptedWeb(.success(URL(string: "smartshop://mitid?status=error&reason=access_denied&state=state-1")!))
-        #expect(await MitIDVerifier(identity: identity, web: denied).verify() == .cancelled)
+        func outcome(_ reason: String) async -> MitIDVerifier.Outcome {
+            let url = URL(string: "smartshop://mitid?status=error&reason=\(reason)&state=state-1")!
+            return await MitIDVerifier(identity: FakeIdentity(), web: ScriptedWeb(.success(url))).verify()
+        }
 
-        let expired = ScriptedWeb(.success(URL(string: "smartshop://mitid?status=error&reason=session_expired&state=state-1")!))
-        #expect(await MitIDVerifier(identity: identity, web: expired).verify() == .failed(messageKey: "mitid.errorExpired"))
-        #expect(identity.redeemed.isEmpty)
+        // `cancelled` is what the server sends; the other two are aliases.
+        #expect(await outcome("cancelled") == .cancelled)
+        #expect(await outcome("access_denied") == .cancelled)
+        #expect(await outcome("user_cancelled") == .cancelled)
+
+        #expect(await outcome("session_expired") == .failed(messageKey: "mitid.errorExpired"))
+        #expect(await outcome("already_linked") == .failed(messageKey: "mitid.errorAlreadyLinked"))
+        #expect(await outcome("account_closed") == .failed(messageKey: "mitid.errorAccountClosed"))
+        #expect(await outcome("provider_error") == .failed(messageKey: "mitid.errorGeneric"))
+        #expect(await outcome("a_code_added_later") == .failed(messageKey: "mitid.errorGeneric"))
+    }
+
+    /// The server records the verification during its callback, so a lost
+    /// answer to the result call does not mean a failed verification.
+    @Test("a lost result answer is success when the status reads verified")
+    func lostAnswerButVerified() async {
+        let identity = FakeIdentity()
+        identity.completeError = APIError.transport(URLError(.timedOut))
+        identity.current = IdentityStatus(state: .verified)
+
+        let outcome = await MitIDVerifier(identity: identity, web: ScriptedWeb(.success(success))).verify()
+        #expect(outcome == .verified)
+        #expect(identity.redeemed == ["ref-1234567890abcdef"], "the reference is sent once, never retried")
+    }
+
+    @Test("a failed result call is a failure when the status is not verified")
+    func lostAnswerNotVerified() async {
+        let identity = FakeIdentity()
+        identity.completeError = APIError.transport(URLError(.timedOut))
+
+        let outcome = await MitIDVerifier(identity: identity, web: ScriptedWeb(.success(success))).verify()
+        #expect(outcome == .failed(messageKey: "mitid.errorGeneric"))
+        #expect(identity.redeemed.count == 1)
     }
 
     @Test("a return after the session's lifetime is expired")

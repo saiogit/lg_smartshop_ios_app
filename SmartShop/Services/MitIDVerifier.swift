@@ -54,15 +54,22 @@ final class MitIDVerifier {
             }
             switch callback.outcome {
             case .failure(let reason):
-                return reason == "access_denied" || reason == "user_cancelled"
-                    ? .cancelled
-                    : .failed(messageKey: reason == "session_expired" ? "mitid.errorExpired" : "mitid.errorGeneric")
+                guard let key = MitIDFailureReason(reason).messageKey else { return .cancelled }
+                return .failed(messageKey: key)
             case .success(let reference):
                 guard Date.now <= expiry else { return .failed(messageKey: "mitid.errorExpired") }
                 do {
                     try await identity.completeMitIDVerification(reference: reference)
                     return .verified
                 } catch {
+                    // The server records the verification during its callback,
+                    // before this call. So when only the answer was lost (a
+                    // timeout, a dropped connection), the customer is already
+                    // verified. Re-read the status before reporting a failure.
+                    // A read, not a retry: the reference is never sent twice.
+                    if let status = try? await identity.status(), status.state == .verified {
+                        return .verified
+                    }
                     return .failed(messageKey: "mitid.errorGeneric")
                 }
             }

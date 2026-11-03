@@ -99,8 +99,8 @@ struct MitIDSignInView: View {
                 }
             }
             .buttonStyle(.brandPrimary)
-            .disabled(isStarting)
-            .opacity(isStarting ? 0.6 : 1)
+            .disabled(isStarting || !canRetry)
+            .opacity(isStarting || !canRetry ? 0.6 : 1)
 
             // Terms are accepted here because a MitID sign-in can create an
             // account, and by the time the subject is known to be new the
@@ -121,6 +121,13 @@ struct MitIDSignInView: View {
     }
 
     private var isStarting: Bool { coordinator.phase == .starting }
+
+    /// False after an outcome a second attempt cannot change, such as a closed
+    /// account. The back button stays, so the customer is not stranded.
+    private var canRetry: Bool {
+        guard case .failed(let key) = coordinator.phase else { return true }
+        return MitIDFailureReason.allowsRetry(afterMessageKey: key)
+    }
 
     // MARK: - While away
 

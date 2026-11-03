@@ -6351,6 +6351,52 @@
         }
       }
     },
+    "mitid.errorAccountClosed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne konto er lukket, så MitID kan ikke bruges med den. Kontakt kundeservice, hvis du har spørgsmål."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto wurde geschlossen, daher kann MitID nicht damit verwendet werden. Wende dich bei Fragen an den Kundenservice."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account has been closed, so MitID can't be used with it. Contact customer service if you have questions."
+          }
+        }
+      }
+    },
+    "mitid.errorAlreadyLinked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette MitID er allerede knyttet til en anden konto. Log ind på den konto, eller kontakt kundeservice."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese MitID ist bereits mit einem anderen Konto verknüpft. Melde dich bei diesem Konto an oder wende dich an den Kundenservice."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This MitID is already linked to another account. Sign in to that account, or contact customer service."
+          }
+        }
+      }
+    },
     "mitid.errorCancelled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6462,6 +6508,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Something went wrong. Please try again."
+          }
+        }
+      }
+    },
+    "mitid.errorRateLimited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For mange forsøg. Vent et par minutter, og prøv igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Versuche. Warte ein paar Minuten und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many attempts. Wait a few minutes and try again."
+          }
+        }
+      }
+    },
+    "mitid.errorTerms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du skal acceptere vilkårene for at fortsætte. Tryk på knappen igen for at acceptere dem og prøve igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du musst die Bedingungen akzeptieren, um fortzufahren. Tippe erneut auf die Schaltfläche, um sie zu akzeptieren und es noch einmal zu versuchen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need to accept the terms to continue. Tap the button again to accept them and try again."
           }
         }
       }

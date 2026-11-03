@@ -96,7 +96,8 @@ struct VerificationView: View {
             }
             Button(t("verify.verify.mitidCta")) { startMitID() }
                 .buttonStyle(WidePillButtonStyle(background: Theme.Colors.lime))
-                .disabled(verifyingMitID)
+                .disabled(verifyingMitID || !mitIDCanRetry)
+                .opacity(mitIDCanRetry ? 1 : 0.6)
             if let mitIDError {
                 Text(t(mitIDError)).font(Theme.body(.subheadline)).foregroundStyle(.white.opacity(0.85))
             }
@@ -119,7 +120,15 @@ struct VerificationView: View {
             verifyingMitID = false
             if case .failed(let key) = outcome { mitIDError = key }
             await reload()
+            // Whatever the round trip reported, a verified status is the truth.
+            if info.status == .verified { mitIDError = nil }
         }
+    }
+
+    /// False after an outcome a second MitID attempt cannot change, such as
+    /// an identity already on another account. The document route stays open.
+    private var mitIDCanRetry: Bool {
+        mitIDError.map(MitIDFailureReason.allowsRetry(afterMessageKey:)) ?? true
     }
 
     private func reload() async {

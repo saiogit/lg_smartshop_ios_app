@@ -203,17 +203,81 @@ struct MitIDCoordinatorTests {
         #expect(auth.redeemed.count == 1)
     }
 
-    @Test("a cancelled sign-in reports that, not a generic error")
-    func cancelled() async {
+    /// The server sends `cancelled`. `access_denied` and `user_cancelled` are
+    /// the broker's spellings, kept as aliases.
+    @Test(
+        "cancelling inside MitID returns quietly, with no error",
+        arguments: ["cancelled", "access_denied", "user_cancelled"]
+    )
+    func cancelled(reason: String) async {
         let auth = FakeMitIDAuth()
         let coordinator = makeCoordinator(auth)
         await coordinator.start()
 
         await coordinator.handle(
-            callback("smartshop://mitid?status=error&reason=access_denied&state=state-1")
+            callback("smartshop://mitid?status=error&reason=\(reason)&state=state-1")
         )
-        #expect(coordinator.phase == .failed(messageKey: "mitid.errorCancelled"))
+        #expect(coordinator.phase == .idle)
         #expect(auth.redeemed.isEmpty)
+
+        // The attempt is over, so a late link for it is ignored.
+        let handled = await coordinator.handle(
+            callback("smartshop://mitid?status=success&reference=abc123def456ghi7&state=state-1")
+        )
+        #expect(!handled)
+    }
+
+    /// Each has its own message. The first two are final: offering MitID
+    /// again would loop the customer through a flow that cannot succeed.
+    @Test(
+        "reasons a retry cannot fix get their own message",
+        arguments: [
+            ("already_linked", "mitid.errorAlreadyLinked", false),
+            ("account_closed", "mitid.errorAccountClosed", false),
+            ("terms_not_accepted", "mitid.errorTerms", true),
+        ]
+    )
+    func distinctReasons(reason: String, key: String, allowsRetry: Bool) async {
+        let auth = FakeMitIDAuth()
+        let coordinator = makeCoordinator(auth)
+        await coordinator.start()
+
+        await coordinator.handle(
+            callback("smartshop://mitid?status=error&reason=\(reason)&state=state-1")
+        )
+        #expect(coordinator.phase == .failed(messageKey: key))
+        #expect(MitIDFailureReason.allowsRetry(afterMessageKey: key) == allowsRetry)
+        #expect(auth.redeemed.isEmpty)
+    }
+
+    @Test(
+        "the server's generic failures show the generic message",
+        arguments: ["verification_failed", "provider_error", "missing_code"]
+    )
+    func genericReasons(reason: String) async {
+        let auth = FakeMitIDAuth()
+        let coordinator = makeCoordinator(auth)
+        await coordinator.start()
+
+        await coordinator.handle(
+            callback("smartshop://mitid?status=error&reason=\(reason)&state=state-1")
+        )
+        #expect(coordinator.phase == .failed(messageKey: "mitid.errorGeneric"))
+        #expect(MitIDFailureReason.allowsRetry(afterMessageKey: "mitid.errorGeneric"))
+    }
+
+    /// `/auth/mitid/complete` is public and rate limited per IP.
+    @Test("a rate-limited redemption says to wait")
+    func rateLimited() async {
+        let auth = FakeMitIDAuth()
+        auth.completeError = APIError.rateLimited(message: "Too many requests")
+        let coordinator = makeCoordinator(auth)
+        await coordinator.start()
+
+        await coordinator.handle(
+            callback("smartshop://mitid?status=success&reference=abc123def456ghi7&state=state-1")
+        )
+        #expect(coordinator.phase == .failed(messageKey: "mitid.errorRateLimited"))
     }
 
     /// Verified live: the server's callback answers a stale attempt with

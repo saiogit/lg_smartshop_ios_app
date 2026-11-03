@@ -211,7 +211,7 @@ struct MitIDSignInTests {
 
     private static let sessionStart = """
     {"success":true,"message":"MitID sign-in started","data":{
-      "authorizationUrl":"https://smartshop.test.idura.broker/oauth2/authorize?client_id=x&state=abc",
+      "authorizationUrl":"https://smartshop247.test.idura.broker/oauth2/authorize?client_id=x&state=abc",
       "state":"abc","expiresIn":600}}
     """
 
@@ -223,7 +223,7 @@ struct MitIDSignInTests {
         let started = try await service.startMitIDSignIn(acceptsTerms: true)
         #expect(started.state == "abc")
         #expect(started.expiresIn == 600)
-        #expect(started.authorizationURL.host() == "smartshop.test.idura.broker")
+        #expect(started.authorizationURL.host() == "smartshop247.test.idura.broker")
     }
 
     /// Terms are accepted up front because a MitID sign-in can create an

@@ -19,7 +19,7 @@ nonisolated struct MitIDCallback: Sendable, Equatable {
     enum Outcome: Sendable, Equatable {
         /// Redeem this at `/auth/mitid/complete`.
         case success(reference: String)
-        /// `session_expired`, `access_denied`, and so on.
+        /// `cancelled`, `session_expired`, and so on. See `MitIDFailureReason`.
         case failure(reason: String?)
     }
 
@@ -63,6 +63,63 @@ nonisolated struct MitIDCallback: Sendable, Equatable {
     /// acceptable would defeat the whole check.
     func matches(state expected: String) -> Bool {
         state == expected
+    }
+}
+
+/// The server's `reason` on a `status=error` return, read the same way by
+/// sign-in and verification.
+///
+/// The values are the backend's (`MITID_MOBILE_OPEN_QUESTIONS.md` §3).
+/// `access_denied` and `user_cancelled` are the broker's spellings, which the
+/// server normalises to `cancelled`; they are kept as aliases so a change of
+/// broker or server cannot turn a cancel back into an error.
+nonisolated enum MitIDFailureReason: Sendable, Equatable {
+    /// The customer backed out inside MitID. Not an error.
+    case cancelled
+    /// More than ten minutes passed, or the session was never found.
+    case expired
+    /// That MitID identity is already on another account. Retrying never helps.
+    case alreadyLinked
+    /// The account is closed. Retrying never helps.
+    case accountClosed
+    /// Sign-up reached the server without accepted terms.
+    case termsNotAccepted
+    /// `verification_failed`, `provider_error`, `missing_code`, or a code we do
+    /// not know yet. The server may add codes; they land here, never in a crash.
+    case other
+
+    init(_ reason: String?) {
+        switch reason {
+        case "cancelled", "access_denied", "user_cancelled": self = .cancelled
+        case "session_expired": self = .expired
+        case "already_linked": self = .alreadyLinked
+        case "account_closed": self = .accountClosed
+        case "terms_not_accepted": self = .termsNotAccepted
+        default: self = .other
+        }
+    }
+
+    /// The translation key to show, or nil for a cancel, which shows nothing.
+    var messageKey: String? {
+        switch self {
+        case .cancelled: nil
+        case .expired: "mitid.errorExpired"
+        case .alreadyLinked: Self.alreadyLinkedKey
+        case .accountClosed: Self.accountClosedKey
+        case .termsNotAccepted: "mitid.errorTerms"
+        case .other: "mitid.errorGeneric"
+        }
+    }
+
+    private static let alreadyLinkedKey = "mitid.errorAlreadyLinked"
+    private static let accountClosedKey = "mitid.errorAccountClosed"
+
+    /// Whether offering MitID again could succeed after this message.
+    ///
+    /// False only for the two outcomes a retry cannot change. A generic "try
+    /// again" there sends the customer round a loop that never ends.
+    static func allowsRetry(afterMessageKey key: String) -> Bool {
+        key != alreadyLinkedKey && key != accountClosedKey
     }
 }
 

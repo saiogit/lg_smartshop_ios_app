@@ -84,6 +84,8 @@ final class MitIDSignInCoordinator {
             present(session.authorizationURL)
         } catch is UnsupportedAuthOperation {
             phase = .failed(messageKey: "mitid.errorEdgeFunction")
+        } catch APIError.rateLimited {
+            phase = .failed(messageKey: "mitid.errorRateLimited")
         } catch {
             phase = .failed(messageKey: "mitid.errorGeneric")
         }
@@ -158,7 +160,15 @@ final class MitIDSignInCoordinator {
 
         switch callback.outcome {
         case .failure(let reason):
-            fail(Self.messageKey(forReason: reason))
+            if let key = MitIDFailureReason(reason).messageKey {
+                fail(key)
+            } else {
+                // Backing out inside MitID, the same as closing the sheet: a
+                // choice, not a fault. Back to `.idle` so the screen offers the
+                // button again with no error.
+                clearAttempt()
+                phase = .idle
+            }
             return true
 
         case .success(let reference):
@@ -175,6 +185,10 @@ final class MitIDSignInCoordinator {
                 web.cancel()
                 profile = outcome.profile
                 phase = .signedIn(didRegister: outcome.didRegister)
+            } catch APIError.rateLimited {
+                // `/auth/mitid/complete` is public and allows 20 requests per
+                // 300 seconds per IP. Waiting is the fix, so say so.
+                fail("mitid.errorRateLimited")
             } catch {
                 fail("mitid.errorGeneric")
             }
@@ -200,15 +214,5 @@ final class MitIDSignInCoordinator {
     private func clearAttempt() {
         expectedState = nil
         expiry = nil
-    }
-
-    /// The server's `reason` values, mapped to copy. Anything unrecognised gets
-    /// the generic message rather than the raw code.
-    private static func messageKey(forReason reason: String?) -> String {
-        switch reason {
-        case "session_expired": "mitid.errorExpired"
-        case "access_denied", "user_cancelled": "mitid.errorCancelled"
-        default: "mitid.errorGeneric"
-        }
     }
 }
