@@ -44,6 +44,9 @@ final class SignUpModel {
     var termsErrorKey: String?
     var formErrorKey: String?
     var isSubmitting = false
+    /// Set once step 1 has created the account. Going back to step 1 after
+    /// that shows the details read-only: `/auth/register` cannot run twice.
+    var isRegistered = false
 
     private let auth: any AuthService
     private let identity: any IdentityService
@@ -127,6 +130,10 @@ final class SignUpModel {
     /// Step 1: creates the account and signs in on it.
     func submitDetails() async {
         formErrorKey = nil
+        if isRegistered {
+            step = 2
+            return
+        }
         guard validate() else { return }
         isSubmitting = true
         defer { isSubmitting = false }
@@ -147,6 +154,7 @@ final class SignUpModel {
             )
             password = ""
             confirmPassword = ""
+            isRegistered = true
             device.stopGuest()
             step = 2
         } catch {
@@ -159,6 +167,13 @@ final class SignUpModel {
     func submitDocument(_ method: VerificationMethod, front: Data, back: Data?) async throws {
         _ = try await identity.submitDocument(method, front: front, back: back)
         documentPending = true
+    }
+
+    /// Back one step. Step 1 has no previous step; the view leaves the wizard.
+    func goBack() {
+        guard step > 1 else { return }
+        formErrorKey = nil
+        step -= 1
     }
 
     func advance() {
@@ -185,8 +200,14 @@ struct SignUpView: View {
     var body: some View {
         AppScreen(ovals: BrandOvals(variant: .spread, tone: .light)) {
             VStack(spacing: 0) {
-                AuthHeader(showsBack: model.step == 1)
-                    .padding(.top, Theme.Spacing.md)
+                // Steps 2–4 go back within the wizard. Once the account exists
+                // there is no leaving it from step 1, or enrollment would be
+                // left open on a signed-out screen.
+                AuthHeader(
+                    showsBack: !(model.step == 1 && model.isRegistered),
+                    onBack: model.step > 1 ? { model.goBack() } : nil
+                )
+                .padding(.top, Theme.Spacing.md)
 
                 ScrollView {
                     VStack(spacing: Theme.Spacing.lg) {
@@ -206,10 +227,13 @@ struct SignUpView: View {
                                 submitForReview: { try await model.submitDocument($0, front: $1, back: $2) }
                             )
                             .padding(4).background(.white.opacity(0.95), in: .rect(cornerRadius: Theme.Radius.card))
+                            skipButton
                         case 3:
                             OtpSection(kind: .phone, tone: .dark, initialDestination: model.phone) { model.advance() }
+                            skipButton
                         default:
                             OtpSection(kind: .email, tone: .dark, initialDestination: model.email) { model.advance() }
+                            skipButton
                         }
 
                         if model.step == 1 {
@@ -229,6 +253,14 @@ struct SignUpView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(model.step > 1)
+    }
+
+    /// Leaves the ID document, phone or email code for later; each can be
+    /// verified from the profile afterwards.
+    private var skipButton: some View {
+        Button(t("otp.otp.skip")) { model.advance() }
+            .buttonStyle(.brandOutline)
+            .accessibilityIdentifier(["signupSkipId", "signupSkipPhone", "signupSkipEmail"][model.step - 2])
     }
 
     /// The document is queued for a person to look at, so the tick on step 2
@@ -283,6 +315,7 @@ struct SignUpView: View {
                 .foregroundStyle(.white.opacity(0.6))
                 .multilineTextAlignment(.center)
 
+            Group {
             BrandTextField(label: t("signup.fields.firstName"), placeholder: t("signup.placeholders.firstName"),
                            text: $model.fornavn, error: model.errors[.fornavn].map { t($0) },
                            contentType: .givenName, autocapitalization: .words)
@@ -336,6 +369,9 @@ struct SignUpView: View {
                 }
                 .toggleStyle(CheckboxToggleStyle(onGreen: true))
             }
+            }
+            .disabled(model.isRegistered)
+            .opacity(model.isRegistered ? 0.6 : 1)
 
             Button(model.isSubmitting ? t("signup.submitting") : t("signup.ok")) {
                 Task { await model.submitDetails() }

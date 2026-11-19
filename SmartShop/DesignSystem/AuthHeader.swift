@@ -15,6 +15,9 @@ struct AuthHeader: View {
     /// Omitted on the welcome screen, which has nothing to go back to.
     var showsBack = true
     var logoSize: AppLogo.Size = .small
+    /// Replaces the default `dismiss()`, for screens that step back within
+    /// themselves (the sign-up wizard) before leaving.
+    var onBack: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.strings) private var t
@@ -23,7 +26,7 @@ struct AuthHeader: View {
         HStack(spacing: Theme.Spacing.md) {
             if showsBack {
                 Button {
-                    dismiss()
+                    if let onBack { onBack() } else { dismiss() }
                 } label: {
                     Image(systemName: "arrow.left")
                         .font(Theme.body(.body, weight: .semibold))

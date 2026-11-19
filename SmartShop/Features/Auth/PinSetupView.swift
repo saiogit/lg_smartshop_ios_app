@@ -76,6 +76,16 @@ final class PinSetupModel {
         }
     }
 
+    /// No PIN on this device. The app then opens without the unlock screen,
+    /// and a PIN can be set later. Moves on to the store question.
+    func skip() {
+        guard !isSaving else { return }
+        errorKey = nil
+        pin = ""
+        confirmation = ""
+        step = .done
+    }
+
     private func save() async {
         isSaving = true
         defer { isSaving = false }
@@ -143,6 +153,11 @@ struct PinSetupView: View {
                 if let key = model.errorKey {
                     Text(t(key)).font(Theme.body(.subheadline)).multilineTextAlignment(.center)
                 }
+
+                Button(t("otp.otp.skip")) { model.skip() }
+                    .buttonStyle(.brandOutline)
+                    .disabled(model.isSaving)
+                    .accessibilityIdentifier("pinSkip")
             }
 
             Spacer()
