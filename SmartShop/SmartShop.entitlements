@@ -5,6 +5,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:mobile.dev.smartshop24-7.dk</string>
+		<string>applinks:mobile.stg.smartshop24-7.dk</string>
 		<string>applinks:mobile.smartshop24-7.dk</string>
 	</array>
 </dict>

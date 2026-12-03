@@ -26,11 +26,24 @@ nonisolated struct APIConfiguration: Sendable {
         baseURL: URL(string: "https://mobile.dev.smartshop24-7.dk")!
     )
 
-    // Staging and production come later; they are deliberately absent rather
-    // than guessed, so a wrong host cannot ship silently.
+    /// The staging backend: what TestFlight builds for QA and the client hit.
+    static let staging = APIConfiguration(
+        baseURL: URL(string: "https://mobile.stg.smartshop24-7.dk")!
+    )
 
-    /// The environment this build talks to.
-    static var current: APIConfiguration { .development }
+    // Production comes later; it is deliberately absent rather than guessed,
+    // so a wrong host cannot ship silently.
+
+    /// The environment this build talks to, chosen by build configuration:
+    /// Run (Debug) hits dev; Archive (Release), and the "SmartShop Staging"
+    /// scheme, hit staging.
+    static var current: APIConfiguration {
+        #if DEBUG
+        .development
+        #else
+        .staging
+        #endif
+    }
 }
 
 /// The language every request advertises through `x-localization`.

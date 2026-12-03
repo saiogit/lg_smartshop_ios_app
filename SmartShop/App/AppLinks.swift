@@ -26,6 +26,7 @@ nonisolated enum AppLinks {
     /// arrives, and a host there but not here is ignored on arrival.
     static let universalLinkHosts: Set<String> = [
         "mobile.dev.smartshop24-7.dk",
+        "mobile.stg.smartshop24-7.dk",
         "mobile.smartshop24-7.dk"
     ]
 
