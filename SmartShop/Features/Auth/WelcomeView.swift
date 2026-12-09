@@ -16,6 +16,9 @@ struct WelcomeView: View {
     /// to present it rather than pushing it here.
     var onGuest: () -> Void
 
+    /// Guest entry is hidden for now; set to `true` to bring it back.
+    private let showsGuestButton = false
+
     @Environment(\.strings) private var t
     var body: some View {
         AppScreen(ovals: BrandOvals(variant: .spread, tone: .light)) {
@@ -59,9 +62,11 @@ struct WelcomeView: View {
                 }
                 .padding(.top, Theme.Spacing.xl)
 
-                Button(t("common.guest"), action: onGuest)
-                    .buttonStyle(.brandLink)
-                .padding(.top, Theme.Spacing.lg)
+                if showsGuestButton {
+                    Button(t("common.guest"), action: onGuest)
+                        .buttonStyle(.brandLink)
+                        .padding(.top, Theme.Spacing.lg)
+                }
 
                 Spacer()
             }

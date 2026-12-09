@@ -29,8 +29,11 @@ final class HomeModel {
     func load() async {
         // Three independent round trips. Running them concurrently means the
         // rails are never gated on the name, nor one rail on the other.
-        async let weekend = offers.weekendOffers()
-        async let weekly = offers.weeklyOffers()
+        // Banners also include the customer's own store's, so that id comes
+        // first. A guest has none and gets the chain-wide banners.
+        let storeID = await profiles.preferredStoreID()
+        async let weekend = offers.weekendOffers(storeID: storeID)
+        async let weekly = offers.weeklyOffers(storeID: storeID)
         async let name = profiles.firstName()
 
         weekendOffers = await weekend
@@ -90,7 +93,11 @@ struct HomeView: View {
                         }
                     }
 
-                    weeklyOffers(model)
+                    // An empty rail is hidden, heading and all, as the weekend
+                    // strip above is.
+                    if !model.weeklyOffers.isEmpty {
+                        weeklyOffers(model)
+                    }
 
                     bulletinBoard
                 }

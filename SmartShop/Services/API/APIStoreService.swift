@@ -40,10 +40,13 @@ nonisolated struct APIStoreService: StoreService {
             items.append(URLQueryItem(name: "q", value: query))
         }
 
-        let dtos: [StoreDTO] = try await client.send(
+        // Row by row: dev has returned test stores with a null `slug` and no
+        // coordinates, and one such row must not fail the whole list — that
+        // left the bundled list on screen, in the wrong order.
+        let rows: [LossyStoreDTO] = try await client.send(
             .get("/mobile/stores", query: items, auth: .optional)
         )
-        return dtos.map(Store.init)
+        return rows.compactMap(\.value).map(Store.init)
     }
 
     func store(slug: String) async throws -> Store {
@@ -68,5 +71,14 @@ nonisolated struct APIStoreService: StoreService {
         let _: FavouriteChangeDTO = try await client.send(
             .delete("/mobile/me/favourite-stores/\(storeID)")
         )
+    }
+}
+
+/// A store row that is dropped, rather than fatal, when it cannot be read.
+nonisolated struct LossyStoreDTO: Decodable, Sendable {
+    var value: StoreDTO?
+
+    init(from decoder: any Decoder) throws {
+        value = try? StoreDTO(from: decoder)
     }
 }

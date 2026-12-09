@@ -30,9 +30,7 @@ struct FindStoreView: View {
             action: { favoritesButton },
             content: { content }
         )
-        // Refreshes in place. The bundled list is already on screen, so there
-        // is no spinner and no empty state while this runs.
-        .task { await catalog.load() }
+        .task { await catalog.loadNearby() }
     }
 
     /// Lime heart on a green oval, with a count badge when there are favourites.
@@ -64,6 +62,13 @@ struct FindStoreView: View {
     private var content: some View {
         searchField
 
+        if !catalog.hasLoaded {
+            ProgressView()
+                .tint(Theme.Colors.green)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Theme.Spacing.xl)
+        }
+
         LazyVStack(spacing: 12) {
             ForEach(results) { store in
                 StoreRow(store: store) { path.append(.store(slug: store.slug)) }
@@ -71,7 +76,7 @@ struct FindStoreView: View {
         }
         .padding(.top, Theme.Spacing.sm)
 
-        if results.isEmpty {
+        if results.isEmpty && catalog.hasLoaded {
             Text(t("stores.noResults"))
                 .font(Theme.body(.subheadline))
                 .foregroundStyle(Theme.Colors.green.opacity(0.7))

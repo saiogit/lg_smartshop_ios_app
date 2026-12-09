@@ -69,12 +69,11 @@ private func makeLocalFavourites() -> LocalFavourites {
 @MainActor
 @Suite("Store catalog")
 struct StoreCatalogTests {
-    /// The bundled list is what the screens show until the server answers, so
-    /// the finder is never empty and never shows a spinner.
-    @Test("starts on the bundled list before anything loads")
-    func startsBundled() {
+    @Test("starts empty, and not loaded, before anything loads")
+    func startsEmpty() {
         let catalog = StoreCatalog(service: FakeStoreService(), localFavourites: makeLocalFavourites())
-        #expect(!catalog.stores.isEmpty)
+        #expect(catalog.stores.isEmpty)
+        #expect(!catalog.hasLoaded)
     }
 
     @Test("a successful load replaces the list")
@@ -88,26 +87,23 @@ struct StoreCatalogTests {
         #expect(catalog.lastLoadError == nil)
     }
 
-    /// The shops do not change between releases, so a failed refresh is not
-    /// worth an error state — it leaves what is already on screen.
-    @Test("a failed load keeps the bundled list")
-    func failedLoadFallsBack() async {
+    @Test("a failed load leaves the list empty, not bundled")
+    func failedLoadStaysEmpty() async {
         let catalog = StoreCatalog(service: FakeStoreService(error: URLError(.notConnectedToInternet)), localFavourites: makeLocalFavourites())
-        let before = catalog.stores.count
 
         await catalog.load()
-        #expect(catalog.stores.count == before)
+        #expect(catalog.stores.isEmpty)
+        #expect(catalog.hasLoaded)
         #expect(catalog.lastLoadError != nil)
     }
 
-    /// More likely a misconfigured environment than a chain with no shops.
-    @Test("an empty list is ignored rather than blanking the finder")
-    func emptyListIgnored() async {
+    @Test("an empty answer is shown as empty")
+    func emptyListShown() async {
         let catalog = StoreCatalog(service: FakeStoreService(stores: []), localFavourites: makeLocalFavourites())
-        let before = catalog.stores.count
 
         await catalog.load()
-        #expect(catalog.stores.count == before)
+        #expect(catalog.stores.isEmpty)
+        #expect(catalog.hasLoaded)
     }
 
     @Test("favourites come from the account when the rows say so")
@@ -182,8 +178,10 @@ struct StoreCatalogTests {
     @Test("a store with no API id is favourited on the device")
     func bundledStoreUsesDevice() async {
         let local = makeLocalFavourites()
-        let catalog = StoreCatalog(service: FakeStoreService(), localFavourites: local)
-        let slug = try! #require(catalog.stores.first?.slug)
+        let bundled = try! #require(Store.all.first)
+        let catalog = StoreCatalog(service: FakeStoreService(stores: [bundled]), localFavourites: local)
+        await catalog.load()
+        let slug = bundled.slug
 
         await catalog.toggleFavourite(slug)
         #expect(local.slugs == [slug])

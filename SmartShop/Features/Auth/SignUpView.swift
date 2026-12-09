@@ -229,11 +229,11 @@ struct SignUpView: View {
                             .padding(4).background(.white.opacity(0.95), in: .rect(cornerRadius: Theme.Radius.card))
                             skipButton
                         case 3:
+                            // No skip on phone or email: verifying is what moves
+                            // sign-up on (phone, then email, then welcome).
                             OtpSection(kind: .phone, tone: .dark, initialDestination: model.phone) { model.advance() }
-                            skipButton
                         default:
                             OtpSection(kind: .email, tone: .dark, initialDestination: model.email) { model.advance() }
-                            skipButton
                         }
 
                         if model.step == 1 {
@@ -255,12 +255,12 @@ struct SignUpView: View {
         .navigationBarBackButtonHidden(model.step > 1)
     }
 
-    /// Leaves the ID document, phone or email code for later; each can be
-    /// verified from the profile afterwards.
+    /// Leaves the ID document for later; it can be verified from the profile
+    /// afterwards. Phone and email have no skip.
     private var skipButton: some View {
         Button(t("otp.otp.skip")) { model.advance() }
-            .buttonStyle(.brandOutline)
-            .accessibilityIdentifier(["signupSkipId", "signupSkipPhone", "signupSkipEmail"][model.step - 2])
+            .buttonStyle(.brandLink)
+            .accessibilityIdentifier("signupSkipId")
     }
 
     /// The document is queued for a person to look at, so the tick on step 2

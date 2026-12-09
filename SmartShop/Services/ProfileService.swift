@@ -54,6 +54,9 @@ protocol ProfileService: Sendable {
     func update(_ details: ProfileDetails) async throws
     func setMarketing(_ enabled: Bool) async throws
     func storeProfile() async throws -> StoreProfile?
+    /// The API's id (not the slug) of the customer's preferred store, for
+    /// scoping banners and posts. Nil for a guest or when none is chosen.
+    func preferredStoreID() async -> String?
     func setFavoriteStore(_ slug: String, home: GeoPoint?) async throws
     func setHome(_ point: GeoPoint) async throws
     func setOnboardingDone() async throws
@@ -73,6 +76,10 @@ protocol ProfileService: Sendable {
     /// years bogføringsloven §10 requires. `reason` is optional by law — it
     /// cannot be a condition of the right.
     func requestDeletion(reason: String?) async throws
+}
+
+extension ProfileService {
+    func preferredStoreID() async -> String? { nil }
 }
 
 extension ProfileService {

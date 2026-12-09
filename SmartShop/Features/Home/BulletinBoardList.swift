@@ -49,7 +49,8 @@ struct BulletinBoardList: View {
         .lightbox(images: images, index: $lightbox)
         .task {
             do {
-                posts = try await environment.postService.posts(limit: limit)
+                let storeID = await environment.profileService.preferredStoreID()
+                posts = try await environment.postService.posts(limit: limit, storeID: storeID)
                 failed = false
             } catch {
                 failed = true

@@ -22,11 +22,19 @@ nonisolated struct APIOfferService: OfferService {
     }
 
     func weekendOffers() async -> [Offer] {
-        await banners(placement: "weekend")
+        await banners(placement: "weekend", storeID: nil)
     }
 
     func weeklyOffers() async -> [Offer] {
-        await banners(placement: "weekly")
+        await banners(placement: "weekly", storeID: nil)
+    }
+
+    func weekendOffers(storeID: String?) async -> [Offer] {
+        await banners(placement: "weekend", storeID: storeID)
+    }
+
+    func weeklyOffers(storeID: String?) async -> [Offer] {
+        await banners(placement: "weekly", storeID: storeID)
     }
 
     /// Scoped by the server to the customer's own store, plus everything
@@ -38,12 +46,10 @@ nonisolated struct APIOfferService: OfferService {
 
     /// A rail that fails to load is an empty rail, as the bundled one could
     /// never fail — the home screen is not the place for an error.
-    private func banners(placement: String) async -> [Offer] {
-        let request = APIRequest.get(
-            "/mobile/banners",
-            query: [URLQueryItem(name: "placement", value: placement)],
-            auth: .optional
-        )
+    private func banners(placement: String, storeID: String?) async -> [Offer] {
+        var query = [URLQueryItem(name: "placement", value: placement)]
+        if let storeID { query.append(URLQueryItem(name: "storeId", value: storeID)) }
+        let request = APIRequest.get("/mobile/banners", query: query, auth: .optional)
         guard let banners: [BannerDTO] = try? await client.send(request) else { return [] }
         // Filtered here too: `placement` is an open set server-side.
         return banners.filter { $0.placement == placement }.map {

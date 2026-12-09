@@ -64,6 +64,10 @@ nonisolated struct APIProfileService: ProfileService {
         try await client.send(.get("/mobile/me"))
     }
 
+    func preferredStoreID() async -> String? {
+        try? await me().preferredStoreId
+    }
+
     /// Returns nil rather than throwing: the home greeting is decoration, and a
     /// screen that fails to load because a name did not arrive is worse than
     /// one that says hello without it.
@@ -187,7 +191,15 @@ nonisolated struct APIProfileService: ProfileService {
     /// has to look the store up. `Store.remoteID` carries the API's id and is
     /// nil for a bundled record.
     func setFavoriteStore(_ slug: String, home: GeoPoint?) async throws {
-        let store = try await stores.store(slug: slug)
+        // From the list first: a store the server sent with no slug is keyed by
+        // its id, and `GET /stores/{id}` answers 404 for that.
+        let listed = try? await stores.stores().first { $0.slug == slug }
+        let store: Store
+        if let listed {
+            store = listed
+        } else {
+            store = try await stores.store(slug: slug)
+        }
         guard let remoteID = store.remoteID else {
             throw APIError.failure(
                 code: "NO_REMOTE_ID",

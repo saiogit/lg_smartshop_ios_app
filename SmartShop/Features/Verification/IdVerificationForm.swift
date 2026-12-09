@@ -82,7 +82,7 @@ struct IdVerificationForm: View {
     @State private var loading = false
     @State private var done = false
 
-    private static let maxBytes = 8 * 1024 * 1024
+    private static let maxBytes = 10 * 1024 * 1024
     private var needsBack: Bool { method != .passport }
 
     var body: some View {
@@ -173,6 +173,10 @@ struct IdVerificationForm: View {
                     .resizable().scaledToFill()
                     .frame(height: 160).frame(maxWidth: .infinity).clipped()
                     .clipShape(.rect(cornerRadius: Theme.Radius.field))
+                    // scaledToFill overflows the frame and clipping only hides
+                    // it: the unseen part still took taps meant for the
+                    // document buttons above.
+                    .allowsHitTesting(false)
                     .overlay { RoundedRectangle(cornerRadius: Theme.Radius.field).strokeBorder(Theme.Colors.green.opacity(0.15)) }
                     .accessibilityLabel(t("verify.verify.previewAlt"))
             }

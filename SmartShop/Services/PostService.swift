@@ -9,7 +9,15 @@ import Foundation
 nonisolated protocol PostService: Sendable {
     /// Newest first. `limit` caps the count; nil takes the server's default.
     func posts(limit: Int?) async throws -> [Post]
+    /// Chain-wide posts plus the given store's own. Nil is chain-wide only.
+    func posts(limit: Int?, storeID: String?) async throws -> [Post]
     func post(id: String) async throws -> Post
+}
+
+nonisolated extension PostService {
+    func posts(limit: Int?, storeID: String?) async throws -> [Post] {
+        try await posts(limit: limit)
+    }
 }
 
 /// The bundled `posts.json`. Used by the UI tests and previews.

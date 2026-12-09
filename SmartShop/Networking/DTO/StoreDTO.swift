@@ -20,7 +20,9 @@ nonisolated struct StoreDTO: Decodable, Sendable {
     /// The API's own identifier. **Favourites and my-store are addressed by
     /// this, not by the slug** the app has always used as its key.
     var id: String
-    var slug: String
+    /// Null on some dev rows. The app falls back to `id` so the store still
+    /// shows rather than failing the list.
+    var slug: String?
     var name: String
     var shortName: String?
     var addressLine1: String?

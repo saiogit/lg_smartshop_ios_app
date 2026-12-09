@@ -101,6 +101,22 @@ struct APIStoreServiceTests {
         #expect(!query.contains("latitude"))
     }
 
+    /// Dev has returned test stores with `"slug": null` and no coordinates. One
+    /// such row used to fail the whole list.
+    @Test("a row with no slug is kept under its id, and does not fail the list")
+    func nullSlugRow() async throws {
+        let (service, exchange) = makeService()
+        exchange.queue(.init(status: 200, body: """
+        {"success":true,"data":[\(Self.espe),
+          {"id":"30fd7a31","slug":null,"name":"Test","addressLine1":"X","city":"Y","country":"DK",
+           "latitude":null,"longitude":null,"openingHours":{"open247":true},"alwaysOpen":true,
+           "status":"online","distanceKm":null,"isFavourite":false,"isPreferred":false}]}
+        """))
+
+        let stores = try await service.stores()
+        #expect(stores.map(\.slug) == ["espe", "30fd7a31"])
+    }
+
     @Test("a search term is sent as q")
     func searchParameter() async throws {
         let (service, exchange) = makeService()

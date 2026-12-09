@@ -24,6 +24,13 @@ struct GuestStoresView: View {
         ) {
             GuestBackLink(title: t("tourist.backToStart")) { path.removeLast() }
         } content: {
+            if !catalog.hasLoaded {
+                ProgressView()
+                    .tint(Theme.Colors.green)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Theme.Spacing.xl)
+            }
+
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 260), spacing: Theme.Spacing.sm)],
                 spacing: Theme.Spacing.sm
@@ -37,7 +44,7 @@ struct GuestStoresView: View {
         }
         // Guest mode reads the same list as everyone else: both store endpoints
         // use optional auth precisely so these screens can be shared.
-        .task { await catalog.load() }
+        .task { await catalog.loadNearby() }
     }
 
     private func card(for store: Store) -> some View {

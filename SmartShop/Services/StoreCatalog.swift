@@ -5,6 +5,7 @@
 
 import Foundation
 import Observation
+import CoreLocation
 
 /// The app's view of the store list and which of them are favourites.
 ///
@@ -12,21 +13,24 @@ import Observation
 /// `FavoritesStore`. One type owns both because the API answers both in one
 /// call: each row from `/mobile/stores` already says whether it is a favourite.
 ///
-/// ## Why it falls back rather than failing
+/// ## No bundled fallback
 ///
-/// The bundled `stores.json` stays in the app and is what this starts with. A
-/// store list that cannot load is not an error state worth showing — the shops
-/// are the same ten shops, and their addresses and phone numbers do not change
-/// between releases. So a failed load leaves the bundled list in place and the
-/// screens carry on working offline, in guest mode, and in UI tests.
+/// The list starts empty and the screens show a spinner until the first load
+/// answers. The bundled `stores.json` is no longer shown: it was in a different
+/// order from the server's and carried no distances, so it flashed and then
+/// reordered. `Store.named` still reads it for a lookup by slug.
 @MainActor
 @Observable
 final class StoreCatalog {
-    /// Bundled until the first successful load, then whatever the server said.
-    private(set) var stores: [Store] = Store.all
+    /// Empty until the first load answers. The bundled list is deliberately
+    /// not shown in the meantime: it is in a different order from the server's
+    /// and has none of its distances, so showing it first made the list jump.
+    private(set) var stores: [Store] = []
     private(set) var isLoading = false
-    /// Set when the last load failed. The screens ignore it — it is here for
-    /// debugging and for a future "couldn't refresh" hint.
+    /// False until a load has finished, successfully or not. The screens show
+    /// a spinner until then, so an empty list never flashes "no results".
+    private(set) var hasLoaded = false
+    /// Set when the last load failed.
     private(set) var lastLoadError: (any Error)?
 
     private let service: any StoreService
@@ -38,25 +42,50 @@ final class StoreCatalog {
     /// phone.
     private let localFavourites: LocalFavourites
 
-    init(service: any StoreService, localFavourites: LocalFavourites = LocalFavourites()) {
+    /// Where the phone is, or nil when there is no permission or no fix.
+    /// Injectable so tests never ask for location.
+    private let locate: @MainActor () async -> CLLocationCoordinate2D?
+
+    init(
+        service: any StoreService,
+        localFavourites: LocalFavourites = LocalFavourites(),
+        locate: @escaping @MainActor () async -> CLLocationCoordinate2D? = {
+            guard let point = try? await LocationFinder().current() else { return nil }
+            return CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
+        }
+    ) {
         self.service = service
         self.localFavourites = localFavourites
+        self.locate = locate
     }
 
     // MARK: - Loading
 
-    func load() async {
+    /// Finds the phone, then loads the list once, so the server can sort
+    /// nearest first and fill in each row's distance. Without permission or a
+    /// fix it loads without a point: the server answers alphabetically, or by
+    /// the home address on file.
+    ///
+    /// Locating comes first, and the spinner covers it, so there is never an
+    /// alphabetical list on screen that then reorders.
+    func loadNearby() async {
         isLoading = true
-        defer { isLoading = false }
+        let point = await locate()
+        await load(near: point)
+    }
+
+    func load(near: CLLocationCoordinate2D? = nil) async {
+        isLoading = true
+        defer {
+            isLoading = false
+            hasLoaded = true
+        }
         do {
-            let loaded = try await service.stores()
-            // An empty list is more likely a misconfigured environment than a
-            // chain with no shops, so the bundled list stands.
-            if !loaded.isEmpty {
-                stores = loaded
-            }
+            stores = try await service.stores(near: near, matching: nil)
             lastLoadError = nil
         } catch {
+            // The list from the last good load, if any, stays; there is no
+            // bundled one to fall back on.
             lastLoadError = error
         }
     }

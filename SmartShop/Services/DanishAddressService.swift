@@ -5,7 +5,9 @@
 
 import Foundation
 
-/// Danish address lookup against DAWA (Danmarks Adressers Web API).
+/// Danish address lookup. Suggestions come from the Mobile API; the postcode,
+/// town and geocoding calls below still go to DAWA, which is shut down (see
+/// the open question for backend).
 /// Port of `AddressAutocomplete.tsx` and `usePostalCitySync.ts`.
 struct DanishAddressService: Sendable {
     struct Suggestion: Identifiable, Hashable, Sendable {
@@ -19,27 +21,34 @@ struct DanishAddressService: Sendable {
 
     private static let base = "https://api.dataforsyningen.dk"
 
-    /// Up to eight fuzzy matches for a partial address (three characters or more).
+    /// The wire shape of one suggestion from `GET /mobile/addresses/autocomplete`.
+    private nonisolated struct Row: Decodable, Sendable {
+        var text: String?
+        var addressLine1: String?
+        var postalCode: String?
+        var city: String?
+    }
+
+    /// Up to eight matches for a partial address (three characters or more),
+    /// from the Mobile API, which replaced DAWA after DAWA was shut down.
+    ///
+    /// `[]` is a normal answer: the server returns it, never an error, when its
+    /// address provider is down or not configured yet. A failed call is the
+    /// same, so the street field stays free text and sign-up is never blocked
+    /// on a suggestion.
     func suggestions(for query: String) async -> [Suggestion] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard q.count >= 3 else { return [] }
-        var components = URLComponents(string: Self.base + "/adgangsadresser/autocomplete")!
-        components.queryItems = [
-            URLQueryItem(name: "q", value: q),
-            URLQueryItem(name: "per_side", value: "8"),
-            URLQueryItem(name: "fuzzy", value: ""),
-        ]
-        struct Row: Decodable {
-            struct Access: Decodable { var vejnavn: String?; var husnr: String?; var postnr: String?; var postnrnavn: String? }
-            var tekst: String?
-            var adgangsadresse: Access?
-        }
-        guard let rows: [Row] = await get(components.url) else { return [] }
+        let request = APIRequest.get(
+            "/mobile/addresses/autocomplete",
+            query: [URLQueryItem(name: "q", value: q), URLQueryItem(name: "limit", value: "8")],
+            auth: .forbidden
+        )
+        guard let rows: [Row] = try? await LiveAPIClient(configuration: .current).send(request) else { return [] }
         return rows.compactMap { row in
-            let a = row.adgangsadresse
-            let street = [a?.vejnavn, a?.husnr].compactMap { $0 }.joined(separator: " ")
-            guard !street.isEmpty, let postnr = a?.postnr, !postnr.isEmpty else { return nil }
-            return Suggestion(text: row.tekst ?? street, street: street, postalCode: postnr, city: a?.postnrnavn ?? "")
+            guard let street = row.addressLine1, !street.isEmpty,
+                  let postnr = row.postalCode, !postnr.isEmpty else { return nil }
+            return Suggestion(text: row.text ?? street, street: street, postalCode: postnr, city: row.city ?? "")
         }
     }
 
@@ -60,27 +69,6 @@ struct DanishAddressService: Sendable {
         struct Row: Decodable { var nr: String?; var navn: String? }
         guard let rows: [Row] = await get(components.url), rows.count == 1, let nr = rows[0].nr else { return nil }
         return (nr, rows[0].navn ?? n)
-    }
-
-    /// Coordinates for an address, falling back to the postcode/town centre.
-    /// Port of `geocodeDanishAddress`.
-    func geocode(address: String, postalCode: String?, city: String?) async -> GeoPoint? {
-        struct Row: Decodable { var x: Double?; var y: Double? }
-        func lookup(_ parts: [String?]) async -> GeoPoint? {
-            let q = parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
-            guard !q.isEmpty else { return nil }
-            var components = URLComponents(string: Self.base + "/adgangsadresser")!
-            components.queryItems = [
-                URLQueryItem(name: "q", value: q),
-                URLQueryItem(name: "struktur", value: "mini"),
-                URLQueryItem(name: "per_side", value: "1"),
-            ]
-            guard let rows: [Row] = await get(components.url), let hit = rows.first,
-                  let x = hit.x, let y = hit.y else { return nil }
-            return GeoPoint(lat: y, lng: x)
-        }
-        if let point = await lookup([address, postalCode, city]) { return point }
-        return await lookup([postalCode, city])
     }
 
     private func get<T: Decodable>(_ url: URL?) async -> T? {

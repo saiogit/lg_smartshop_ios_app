@@ -380,9 +380,14 @@ nonisolated enum AuthErrorText {
     }
 
     static func signUp(_ error: any Error) -> String {
-        // The Mobile API answers a duplicate email with 409 CONFLICT.
-        if case APIError.failure(let code, _, let status) = error, status == 409 || code == "CONFLICT" {
-            return "signup.errors.emailTaken"
+        // A duplicate email and a duplicate phone number are both 409
+        // CONFLICT, so only the message says which. It arrives in English
+        // whatever `x-localization` asks for.
+        if case APIError.failure(let code, let message, let status) = error, status == 409 || code == "CONFLICT" {
+            let message = message.lowercased()
+            if message.contains("phone") { return "signup.errors.phoneTaken" }
+            if message.contains("email") { return "signup.errors.emailTaken" }
+            return "signup.errors.accountExists"
         }
         let text = message(error)
         if text.contains("already registered") || text.contains("already been registered") {

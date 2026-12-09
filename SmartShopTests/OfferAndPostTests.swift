@@ -66,6 +66,17 @@ struct APIOfferServiceTests {
         #expect(url.query?.contains("placement=weekly") == true)
     }
 
+    @Test("a rail sends the preferred store's id as storeId")
+    func railStoreScoped() async throws {
+        let (service, exchange) = makeService()
+        exchange.queue(.init(status: 200, body: Self.liveBanners))
+
+        _ = await service.weeklyOffers(storeID: "s-1")
+        let query = try #require(exchange.recorded.first?.url?.query)
+        #expect(query.contains("placement=weekly"))
+        #expect(query.contains("storeId=s-1"))
+    }
+
     @Test("a rail that fails to load is empty, not an error")
     func railFailure() async {
         let (service, exchange) = makeService()
@@ -149,5 +160,32 @@ struct APIPostServiceTests {
         #expect(posts[3].media?.type == "video")
         #expect(exchange.recorded.first?.url?.query?.contains("limit=2") == true)
         #expect(exchange.recorded.first?.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+    @Test("media sent as an object is read, and its type wins")
+    func mediaObject() async throws {
+        let (service, exchange) = makeService()
+        exchange.queue(.init(status: 200, body: """
+        {"success":true,"message":"Success","data":[
+          {"id":"a","date":"2026-12-01","category":"news","title":"Med billede","body":"x","media":{"url":"https://x.dk/a.jpg","type":"image"}},
+          {"id":"b","date":"2026-12-02","category":"news","title":"Uden","body":"x","media":null}]}
+        """))
+
+        let posts = try await service.posts(limit: nil)
+        #expect(posts.count == 2)
+        #expect(posts[0].media?.type == "image")
+        #expect(posts[0].media?.url?.absoluteString == "https://x.dk/a.jpg")
+        #expect(posts[1].media == nil)
+    }
+
+    @Test("a store id is sent as storeId, and left out when there is none")
+    func storeScoped() async throws {
+        let (service, exchange) = makeService()
+        exchange.queue(.init(status: 200, body: #"{"success":true,"message":"Success","data":[]}"#))
+        exchange.queue(.init(status: 200, body: #"{"success":true,"message":"Success","data":[]}"#))
+
+        _ = try await service.posts(limit: 5, storeID: "s-1")
+        _ = try await service.posts(limit: 5, storeID: nil)
+        #expect(exchange.recorded[0].url?.query?.contains("storeId=s-1") == true)
+        #expect(exchange.recorded[1].url?.query?.contains("storeId") == false)
     }
 }

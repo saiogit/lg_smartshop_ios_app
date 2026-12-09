@@ -84,7 +84,7 @@ nonisolated extension Store {
         let alwaysOpen = dto.alwaysOpen ?? dto.openingHours?.open247 ?? true
 
         self.init(
-            slug: dto.slug,
+            slug: dto.slug ?? dto.id,
             name: dto.name,
             // Geocoder-friendly, and the country is part of that.
             address: [street, town, dto.country ?? "DK"]

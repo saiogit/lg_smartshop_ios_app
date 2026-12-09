@@ -57,6 +57,11 @@ struct OffersView: View {
         do {
             offers = try await environment.offerService.campaignOffers()
             failed = false
+        } catch APIError.unauthorized {
+            // `/mobile/offers` needs a token, so a guest gets 401. That is
+            // "nothing to show", not a failure to load.
+            offers = []
+            failed = false
         } catch {
             failed = true
         }

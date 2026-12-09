@@ -20,7 +20,6 @@ final class MyStoreModel {
     private var geoFailed = false
 
     private let profiles: any ProfileService
-    private let addresses = DanishAddressService()
 
     init(profiles: any ProfileService) {
         self.profiles = profiles
@@ -36,14 +35,12 @@ final class MyStoreModel {
     func load() async {
         profile = try? await profiles.storeProfile()
         loaded = true
-        guard let p = profile, p.home == nil, hasAddress else { return }
-        // Missing coordinates: look the address up and cache them.
-        guard let point = await addresses.geocode(address: p.adresse, postalCode: p.postnr, city: p.by) else {
-            geoFailed = true
-            return
-        }
-        try? await profiles.setHome(point)
-        profile?.home = point
+        // The server geocodes the address on file while it builds the profile
+        // (`POST /me/home-location`), so a missing point here means it could
+        // not place the address, or has no provider configured yet. The app no
+        // longer geocodes itself: DAWA, which it used, is shut down. Without a
+        // point the screen shows the list without distances.
+        if let p = profile, p.home == nil, hasAddress { geoFailed = true }
     }
 
     func setStore(_ slug: String) async {

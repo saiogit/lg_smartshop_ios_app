@@ -77,11 +77,13 @@ struct OtpSection: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text(t("\(k).title")).font(Theme.display(.title2, weight: .bold)).foregroundStyle(fg)
-                        Text(t("\(k).demoBadge"))
-                            .font(Theme.body(.caption2, weight: .bold)).textCase(.uppercase).tracking(0.6)
-                            .foregroundStyle(Theme.Colors.lime)
-                            .padding(.horizontal, 8).padding(.vertical, 2)
-                            .overlay { Capsule().strokeBorder(Theme.Colors.lime) }
+                        if kind == .phone {
+                            Text(t("\(k).demoBadge"))
+                                .font(Theme.body(.caption2, weight: .bold)).textCase(.uppercase).tracking(0.6)
+                                .foregroundStyle(Theme.Colors.lime)
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .overlay { Capsule().strokeBorder(Theme.Colors.lime) }
+                        }
                     }
                     Text(t("\(k).intro")).font(Theme.body(.subheadline)).foregroundStyle(fgSoft)
                 }
@@ -135,7 +137,10 @@ struct OtpSection: View {
             if let error {
                 Text(error).font(Theme.body(.subheadline)).foregroundStyle(dark ? .white : Theme.Colors.red)
             }
-            Text(t("\(k).demoNote")).font(Theme.body(.caption)).foregroundStyle(dark ? .white.opacity(0.6) : Theme.Colors.green.opacity(0.6))
+            // Email is sent for real, so only SMS still carries the demo note.
+            if kind == .phone {
+                Text(t("\(k).demoNote")).font(Theme.body(.caption)).foregroundStyle(dark ? .white.opacity(0.6) : Theme.Colors.green.opacity(0.6))
+            }
         }
         .padding(20)
         .background(card, in: .rect(cornerRadius: Theme.Radius.card))

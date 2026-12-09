@@ -21,11 +21,13 @@ nonisolated struct APIPostService: PostService {
     }
 
     func posts(limit: Int?) async throws -> [Post] {
-        let request = APIRequest.get(
-            "/mobile/posts",
-            query: [URLQueryItem(name: "limit", value: String(min(limit ?? 100, 100)))],
-            auth: .optional
-        )
+        try await posts(limit: limit, storeID: nil)
+    }
+
+    func posts(limit: Int?, storeID: String?) async throws -> [Post] {
+        var query = [URLQueryItem(name: "limit", value: String(min(limit ?? 100, 100)))]
+        if let storeID { query.append(URLQueryItem(name: "storeId", value: storeID)) }
+        let request = APIRequest.get("/mobile/posts", query: query, auth: .optional)
         let posts: [PostDTO] = try await client.send(request)
         return posts.map(Self.map)
     }
@@ -43,7 +45,7 @@ nonisolated struct APIPostService: PostService {
         // A media key that is not a URL yet is no picture, not a broken one.
         let media = AssetURL.resolve(dto.media).map { url in
             Post.Media(
-                type: Self.isVideo(url) ? "video" : "image",
+                type: dto.mediaType ?? (Self.isVideo(url) ? "video" : "image"),
                 src: url.lastPathComponent,
                 alt: same(dto.title),
                 url: url

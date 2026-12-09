@@ -90,8 +90,18 @@ nonisolated protocol OfferService: Sendable {
     func weekendOffers() async -> [Offer]
     /// This week's carousel: banners placed `weekly`.
     func weeklyOffers() async -> [Offer]
+    /// The same rails with the customer's preferred store's own banners added
+    /// to the chain-wide ones. Nil asks for chain-wide only.
+    func weekendOffers(storeID: String?) async -> [Offer]
+    func weeklyOffers(storeID: String?) async -> [Offer]
     /// The offers page. Needs a session on the Mobile API.
     func campaignOffers() async throws -> [CampaignOffer]
+}
+
+nonisolated extension OfferService {
+    /// For services with no per-store content, such as the bundled one.
+    func weekendOffers(storeID: String?) async -> [Offer] { await weekendOffers() }
+    func weeklyOffers(storeID: String?) async -> [Offer] { await weeklyOffers() }
 }
 
 /// Reads from the asset catalog. Used by the UI tests and previews.

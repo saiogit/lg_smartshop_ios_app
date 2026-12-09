@@ -31,6 +31,15 @@ struct StoreRow: View {
                         Text(store.displayAddress.joined(separator: ", "))
                             .font(Theme.body(.subheadline))
                             .foregroundStyle(Theme.Colors.green.opacity(0.7))
+                        // Only when the list was sorted against a point; the
+                        // server measures it, the app does not.
+                        if let km = store.distanceKm {
+                            Text(Measurement(value: km, unit: UnitLength.kilometers)
+                                .formatted(.measurement(width: .abbreviated, usage: .asProvided,
+                                                        numberFormatStyle: .number.precision(.fractionLength(0...1)))))
+                                .font(Theme.display(.caption, weight: .semibold))
+                                .foregroundStyle(Theme.Colors.green.opacity(0.7))
+                        }
                         if showsHours {
                             Text(store.isAlwaysOpen ? t("stores.alwaysOpen") : (store.hours.first ?? ""))
                                 .font(Theme.display(.caption2, weight: .semibold))
