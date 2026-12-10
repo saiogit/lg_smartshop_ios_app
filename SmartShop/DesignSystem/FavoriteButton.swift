@@ -20,8 +20,7 @@ struct FavoriteButton: View {
 
     var body: some View {
         Button(action: onToggle) {
-            Image(systemName: active ? "heart.fill" : "heart")
-                .font(.system(size: size == .medium ? 22 : 18, weight: .semibold))
+            SymbolImage(name: active ? "heart.fill" : "heart", size: size == .medium ? 22 : 18)
                 .foregroundStyle(active ? Theme.Colors.green : Theme.Colors.green.opacity(0.6))
                 .rotationEffect(.degrees(8))
                 .frame(width: size == .medium ? 64 : 56, height: size == .medium ? 44 : 40)

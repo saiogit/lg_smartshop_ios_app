@@ -29,9 +29,8 @@ nonisolated enum Artwork: Hashable, Sendable {
 /// fine for a site you redeploy; an app cannot ship a new binary every Friday.
 /// So they are data behind `OfferService`.
 ///
-/// Not to be confused with `CampaignOffer`: a banner answers "which poster do
-/// I show", a campaign offer "which products are discounted". The API keeps
-/// them apart on purpose.
+/// The offers page shows the same weekly banners as the home rail: the design
+/// has no discount codes, so `/mobile/offers` is no longer called.
 nonisolated struct Offer: Identifiable, Hashable, Sendable {
     let id: String
     var artwork: Artwork
@@ -39,8 +38,11 @@ nonisolated struct Offer: Identifiable, Hashable, Sendable {
     var altKey: String?
     /// The server's own description. Used as-is; never invented.
     var altText: String?
-    /// Where tapping should go, or nil for a poster that only enlarges.
-    var link: URL?
+    /// First and last day the poster is live, as the server's `YYYY-MM-DD`
+    /// (Danish time). Only used for the offers page's period line: everything
+    /// the API returns is live now, so nothing is filtered by date.
+    var validFrom: String?
+    var validTo: String?
 
     init(id: String, image: ImageResource, altKey: String) {
         self.id = id
@@ -48,11 +50,12 @@ nonisolated struct Offer: Identifiable, Hashable, Sendable {
         self.altKey = altKey
     }
 
-    init(id: String, artwork: Artwork, altText: String?, link: URL?) {
+    init(id: String, artwork: Artwork, altText: String?, validFrom: String? = nil, validTo: String? = nil) {
         self.id = id
         self.artwork = artwork
         self.altText = altText
-        self.link = link
+        self.validFrom = validFrom
+        self.validTo = validTo
     }
 
     @MainActor
@@ -61,30 +64,38 @@ nonisolated struct Offer: Identifiable, Hashable, Sendable {
     }
 }
 
-/// A structured campaign offer from `GET /offers`: which products are
-/// discounted, and by how much. The discount is the point, so an offer with
-/// no artwork is still shown.
-nonisolated struct CampaignOffer: Identifiable, Hashable, Sendable {
-    enum Discount: Hashable, Sendable {
-        case percentage(Double)
-        /// Kroner — the field has no `Minor` suffix, and the spec reads
-        /// `20` as "20,00 kr".
-        case amount(Double)
-        /// A type this build does not know, or no simple headline number.
-        case other
+/// The "Valid from 27/7 through 9/8 2026" line on the offers page.
+///
+/// Built from the posters' own dates and shown only when every poster has the
+/// same two dates, both set. Otherwise there is no line: the text is never
+/// fixed in the app.
+nonisolated struct OfferPeriod: Equatable, Sendable {
+    /// Day and month without leading zeros, e.g. `27/7`.
+    var from: String
+    var to: String
+    /// The year of the last day, written once at the end.
+    var year: Int
+
+    init?(offers: [Offer]) {
+        guard let first = offers.first,
+              let from = first.validFrom, let to = first.validTo,
+              offers.allSatisfy({ $0.validFrom == from && $0.validTo == to }),
+              let start = Self.parts(from), let end = Self.parts(to)
+        else { return nil }
+        self.from = "\(start.day)/\(start.month)"
+        self.to = "\(end.day)/\(end.month)"
+        self.year = end.year
     }
 
-    var id: String
-    var headline: String
-    var body: String?
-    var artwork: Artwork
-    var discount: Discount
-    /// The code to type at the till. Nil — the common case — means automatic.
-    var code: String?
-    var validTo: Date?
+    private static func parts(_ value: String) -> (year: Int, month: Int, day: Int)? {
+        let numbers = value.prefix(10).split(separator: "-").compactMap { Int($0) }
+        guard numbers.count == 3 else { return nil }
+        return (numbers[0], numbers[1], numbers[2])
+    }
 }
 
-/// Supplies the offer rails on the home screen and the offers page.
+/// Supplies the offer rails on the home screen and the offers page. Both
+/// endpoints are public, so guests can read them too.
 nonisolated protocol OfferService: Sendable {
     /// The fixed Friday–Sunday strip: banners placed `weekend`.
     func weekendOffers() async -> [Offer]
@@ -94,8 +105,6 @@ nonisolated protocol OfferService: Sendable {
     /// to the chain-wide ones. Nil asks for chain-wide only.
     func weekendOffers(storeID: String?) async -> [Offer]
     func weeklyOffers(storeID: String?) async -> [Offer]
-    /// The offers page. Needs a session on the Mobile API.
-    func campaignOffers() async throws -> [CampaignOffer]
 }
 
 nonisolated extension OfferService {
@@ -121,12 +130,5 @@ nonisolated struct BundledOfferService: OfferService {
             Offer(id: "kakaomaelk", image: .offerKakaomaelk, altKey: "home.offerImageAlt"),
             Offer(id: "vin", image: .offerVin, altKey: "home.offerImageAlt")
         ] }
-    }
-
-    /// The bundled posters, as image-only offers — what the page showed before.
-    func campaignOffers() async throws -> [CampaignOffer] {
-        await weeklyOffers().map {
-            CampaignOffer(id: $0.id, headline: "", artwork: $0.artwork, discount: .other)
-        }
     }
 }

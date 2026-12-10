@@ -54,8 +54,7 @@ struct StoreRow: View {
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 16, weight: .semibold))
+                    LucideIcon("chevron-right", size: 16)
                         .foregroundStyle(Theme.Colors.green.opacity(0.6))
                 }
                 .contentShape(.rect)

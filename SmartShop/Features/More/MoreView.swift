@@ -13,6 +13,7 @@ struct MoreView: View {
     @Environment(\.strings) private var t
     @Environment(AppEnvironment.self) private var environment
     @Environment(AuthSessionStore.self) private var session
+    @Environment(VerificationGate.self) private var verification
 
     @State private var profile: ProfileSummary?
     @State private var showsDelete = false
@@ -27,7 +28,7 @@ struct MoreView: View {
                 row("doc.text", "receipts.more.title", "receipts.more.sub") { path.append(.receipts) }
                 row("person", "more.details", "more.detailsSub") { path.append(.details) }
                 row("heart", "more.favorites", "more.favoritesSub") { path.append(.favorites) }
-                row("checkmark.seal", "verify.more.verifyTitle", "verify.more.verifySub") { path.append(.verification) }
+                row("checkmark.seal", "verify.more.verifyTitle", "verify.more.verifySub", staysOpen: true) { path.append(.verification) }
                 row("wave.3.right", "verify.more.accessTitle", "verify.more.accessSub") { path.append(.access) }
                 row("bell", "more.notifications", "more.notificationsSub") { path.append(.notifications) }
                 row("globe", "language.title", "more.languageSub") { path.append(.language) }
@@ -115,8 +116,15 @@ struct MoreView: View {
             .padding(.bottom, 12)
     }
 
-    private func row(_ icon: String, _ title: String, _ sub: String, action: @escaping () -> Void) -> some View {
-        InfoRow(systemImage: icon, title: t(title), subtitle: t(sub), showsChevron: true, action: action)
+    /// While the customer has not finished verifying, only the Verify identity
+    /// row works (`staysOpen`); every other row is dimmed and does nothing.
+    private func row(
+        _ icon: String, _ title: String, _ sub: String, staysOpen: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        let locked = verification.isRestricted && !staysOpen
+        return InfoRow(systemImage: icon, title: t(title), subtitle: t(sub), showsChevron: true, action: action)
+            .disabled(locked)
+            .opacity(locked ? 0.4 : 1)
     }
 
     /// Dimmed row with a "coming soon" pill, for features the web also stubs.
@@ -166,8 +174,7 @@ struct DeleteAccountSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(systemName: phase == .sent ? "checkmark" : "exclamationmark.triangle")
-                .font(.system(size: 26, weight: .semibold))
+            SymbolImage(name: phase == .sent ? "checkmark" : "exclamationmark.triangle", size: 26)
                 .foregroundStyle(phase == .sent ? Theme.Colors.green : Theme.Colors.red)
                 .frame(width: 56, height: 56)
                 .background((phase == .sent ? Theme.Colors.lime : Theme.Colors.red).opacity(0.1), in: .circle)

@@ -125,8 +125,7 @@ private struct NfcReader: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            Image(systemName: "wave.3.right")
-                .font(.system(size: 20, weight: .semibold))
+            LucideIcon("nfc", size: 20)
                 .foregroundStyle(.white.opacity(0.9))
             Text(caption)
                 .font(.system(size: 7, weight: .bold))

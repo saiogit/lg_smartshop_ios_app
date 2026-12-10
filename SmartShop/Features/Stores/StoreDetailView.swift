@@ -64,7 +64,8 @@ struct StoreDetailView: View {
                     // label's icon slot came out narrower than the glyph and
                     // the icon sat on the first letter.
                     HStack(spacing: 10) {
-                        Image(systemName: "hand.thumbsup")
+                        // The prototype's Facebook "f" (Lucide), not a thumbs-up.
+                        LucideIcon("facebook", size: 20)
                         Text(t("stores.followOnFacebook"))
                     }
                 }
@@ -107,7 +108,7 @@ struct StoreDetailView: View {
                 }
 
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "mappin.and.ellipse")
+                    LucideIcon("map-pin", size: 17)
                         .frame(width: 20)
                         .foregroundStyle(Theme.Colors.green.opacity(0.7))
                     Text(store.displayAddress.joined(separator: "\n"))
@@ -119,7 +120,7 @@ struct StoreDetailView: View {
                     if let url = directionsURL(for: store) { openURL(url) }
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "location.north.line")
+                        LucideIcon("navigation", size: 17)
                         Text(t("stores.showDirections"))
                     }
                     .frame(maxWidth: .infinity)
@@ -153,7 +154,7 @@ struct StoreDetailView: View {
     private func contactLine(systemImage: String, text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: systemImage)
+                SymbolImage(name: systemImage, size: 17)
                     .frame(width: 20)
                     .foregroundStyle(Theme.Colors.green.opacity(0.7))
                 Text(text)

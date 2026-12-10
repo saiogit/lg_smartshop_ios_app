@@ -12,6 +12,13 @@ import SwiftUI
 /// area inset so every page's scroll content clears it automatically.
 struct AppTabBar: View {
     @Environment(\.strings) private var t
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(VerificationGate.self) private var verification
+
+    /// The "verify your identity first" popup, for a customer who has not
+    /// finished verifying.
+    @State private var showsVerifyGate = false
 
     @State private var selection: AppTab = .home
     @State private var storesPath: [StoresRoute] = []
@@ -66,7 +73,10 @@ struct AppTabBar: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .brandTabBar {
-            BrandTabBar(selection: selection) { tab in
+            BrandTabBar(
+                selection: selection,
+                restricted: verification.isRestricted,
+                onSelect: { tab in
                 // Re-selecting the current tab pops it to its root, the iOS
                 // convention that stands in for the web's tab links always
                 // pointing at the section's index route.
@@ -79,9 +89,40 @@ struct AppTabBar: View {
                     }
                 }
                 selection = tab
-            }
+                },
+                onLocked: { showsVerifyGate = true }
+            )
         }
         .tint(Theme.Colors.green)
+        .sheet(isPresented: $showsVerifyGate) {
+            VerifyIdentitySheet {
+                showsVerifyGate = false
+                morePath = [.verification]
+                selection = .more
+            }
+        }
+        .task {
+            // The UI tests run on demo data with nothing verified, so the gate
+            // stays out of their way.
+            if UITesting.forcesVerifyGate { verification.forceRestricted(); return }
+            if UITesting.isActive { verification.disable(); return }
+            await verification.refresh(using: environment.verificationService)
+        }
+        // Opening the app on Home with the popup over it.
+        .onChange(of: verification.state) { _, state in
+            if state == .restricted { showsVerifyGate = true }
+        }
+        // Read again once the customer comes back from the Verify screen, or
+        // from another app (an email code, say). Only while restricted.
+        .onChange(of: morePath) { _, _ in refreshIfRestricted() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshIfRestricted() }
+        }
+    }
+
+    private func refreshIfRestricted() {
+        guard verification.isRestricted else { return }
+        Task { await verification.refresh(using: environment.verificationService) }
     }
 }
 

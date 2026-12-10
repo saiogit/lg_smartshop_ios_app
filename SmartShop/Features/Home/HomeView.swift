@@ -80,16 +80,15 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                     ShopGuideCard()
 
-                    // A banner with a link goes there; one without enlarges.
-                    // No banners (or a failed load) means no rail: an empty
-                    // one still drew its border as a blank box.
+                    // A tap always enlarges the banner. No banners (or a failed
+                    // load) means no rail: an empty one still drew its border
+                    // as a blank box.
                     if !model.weekendOffers.isEmpty {
-                        WeekendOffersRail(offers: model.weekendOffers) { index in
-                            if let link = model.weekendOffers[index].link {
-                                openURL(link)
-                            } else {
-                                model.weekendLightbox = index
-                            }
+                        WeekendOffersRail(
+                            offers: model.weekendOffers,
+                            paused: model.weekendLightbox != nil
+                        ) { index in
+                            model.weekendLightbox = index
                         }
                     }
 
@@ -112,6 +111,7 @@ struct HomeView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             GreetingHeader(firstName: model.firstName)
         }
+        .refreshable { await model.load() }
         .lightbox(
             images: model.weekendOffers.map { $0.lightboxImage(t) },
             index: $model.weekendLightbox,

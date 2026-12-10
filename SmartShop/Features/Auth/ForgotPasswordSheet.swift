@@ -80,8 +80,7 @@ struct ForgotPasswordSheet: View {
 
     private var sent: some View {
         VStack(spacing: 0) {
-            Image(systemName: "envelope.badge.shield.half.filled")
-                .font(.system(size: 26, weight: .semibold))
+            LucideIcon("mail-check", size: 26)
                 .foregroundStyle(Theme.Colors.lime)
                 .frame(width: 56, height: 56)
                 .background(Theme.Colors.lime.opacity(0.15), in: .circle)

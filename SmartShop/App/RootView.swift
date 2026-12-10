@@ -48,13 +48,14 @@ struct SignedInRoot: View {
 
     private enum Gate { case unknown, onboarding, app }
     @State private var gate: Gate = .unknown
+    @State private var verification = VerificationGate()
 
     var body: some View {
         ZStack {
             switch gate {
             case .unknown: LaunchView()
             case .onboarding: OnboardingView { gate = .app }
-            case .app: AppTabBar()
+            case .app: AppTabBar().environment(verification)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: gate == .app)

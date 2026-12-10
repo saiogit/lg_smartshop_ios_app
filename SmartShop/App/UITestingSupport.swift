@@ -25,6 +25,11 @@ enum UITesting {
         environment["UITEST_SIGNED_IN"] == "1" || arguments.contains("-uiTestingSignedIn")
     }
 
+    /// `-uiTestingVerifyGate` starts the signed-in session restricted, as for a
+    /// customer who left sign-up half way: the verify popup, locked tabs and a
+    /// More tab with only Verify identity working.
+    static var forcesVerifyGate: Bool { arguments.contains("-uiTestingVerifyGate") }
+
     /// `-uiTestingOnboarding` starts the signed-in session on the onboarding guide.
     static var showsOnboarding: Bool { arguments.contains("-uiTestingOnboarding") }
 

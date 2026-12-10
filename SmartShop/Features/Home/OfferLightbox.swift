@@ -89,8 +89,7 @@ struct OfferLightbox: View {
 
     private func ovalButton(systemName: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 18, weight: .bold))
+            SymbolImage(name: systemName, size: 18)
                 .foregroundStyle(.white)
                 .rotationEffect(.degrees(8))
                 .frame(width: 56, height: 40)

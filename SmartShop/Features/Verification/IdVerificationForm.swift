@@ -20,7 +20,7 @@ struct VerificationStatusBadge: View {
         case .none: ("exclamationmark.shield", t("verify.verify.statusNone"), Theme.Colors.green.opacity(0.1), Theme.Colors.green.opacity(0.8))
         }
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 14, weight: .semibold))
+            SymbolImage(name: icon, size: 14)
             // One `Text`, so a tight row wraps between words. As two views,
             // each was squeezed on its own and "Passport" broke mid-word.
             if let method {
@@ -52,7 +52,7 @@ struct DocumentInReviewCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "clock").foregroundStyle(Theme.Colors.green)
+            LucideIcon("clock", size: 17).foregroundStyle(Theme.Colors.green)
             Text(t("verify.verify.sentForReview")).font(Theme.display(.body, weight: .bold)).foregroundStyle(Theme.Colors.green)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -181,7 +181,7 @@ struct IdVerificationForm: View {
                     .accessibilityLabel(t("verify.verify.previewAlt"))
             }
             PhotosPicker(selection: item, matching: .images) {
-                Label(pickerTitle, systemImage: "square.and.arrow.up")
+                Label(pickerTitle, symbol: "square.and.arrow.up")
                     .font(pickerFont)
                     .foregroundStyle(green)
                     .frame(maxWidth: .infinity, minHeight: 56)

@@ -55,7 +55,7 @@ struct ContestsView: View {
                     ForEach(wins) { win in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Label(t("wheel.giftCardAmount").replacingOccurrences(of: "{amount}", with: "\(win.prizeAmount)"), systemImage: "ticket")
+                                Label(t("wheel.giftCardAmount").replacingOccurrences(of: "{amount}", with: "\(win.prizeAmount)"), symbol: "ticket")
                                     .font(Theme.display(.body, weight: .bold)).foregroundStyle(Theme.Colors.green)
                                 Spacer()
                                 Text(win.spinDate).font(Theme.body(.caption)).foregroundStyle(Theme.Colors.green.opacity(0.6))

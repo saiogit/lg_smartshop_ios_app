@@ -107,7 +107,7 @@ struct BrandTextField: View {
             Button {
                 isRevealed.toggle()
             } label: {
-                Image(systemName: isRevealed ? "eye.slash" : "eye")
+                SymbolImage(name: isRevealed ? "eye.slash" : "eye", size: 20)
                     // Not `.secondary`: that resolves against the inherited
                     // foreground, which is white here — invisible on the field.
                     .foregroundStyle(Theme.Colors.ink.opacity(0.45))

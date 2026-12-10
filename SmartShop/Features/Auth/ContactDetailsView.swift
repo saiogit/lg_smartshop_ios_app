@@ -284,7 +284,7 @@ private struct LockedField: View {
                     .foregroundStyle(Theme.Colors.green)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                Image(systemName: "lock.fill")
+                LucideIcon("lock", size: 17)
                     .font(.footnote)
                     .foregroundStyle(Theme.Colors.green.opacity(0.45))
             }

@@ -31,7 +31,7 @@ struct StorePicker: View {
                     Text(nearest.store.shortName)
                         .font(Theme.display(.title2))
                         .foregroundStyle(Theme.Colors.green)
-                    Label(nearest.store.displayAddress.joined(separator: ", "), systemImage: "mappin.and.ellipse")
+                    Label(nearest.store.displayAddress.joined(separator: ", "), symbol: "mappin.and.ellipse")
                         .font(Theme.body(.subheadline))
                         .foregroundStyle(Theme.Colors.green.opacity(0.75))
                     if let km = nearest.km {
@@ -44,7 +44,7 @@ struct StorePicker: View {
                         Task { await model.setStore(nearest.store.slug) }
                     } label: {
                         if model.slug == nearest.store.slug {
-                            Label(t("stores.selectedAsYourStore"), systemImage: "checkmark")
+                            Label(t("stores.selectedAsYourStore"), symbol: "checkmark")
                         } else {
                             Text(t("stores.chooseThisStore"))
                         }
@@ -85,8 +85,7 @@ struct StorePicker: View {
                                 .multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
                                 if active {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 16, weight: .bold))
+                                    LucideIcon("check", size: 16)
                                         .foregroundStyle(Theme.Colors.green)
                                 }
                             }
@@ -126,7 +125,7 @@ struct SetMyStoreButton: View {
             Task { await model.setStore(slug) }
         } label: {
             if active {
-                Label(t("stores.yourStore"), systemImage: "checkmark").frame(maxWidth: .infinity)
+                Label(t("stores.yourStore"), symbol: "checkmark").frame(maxWidth: .infinity)
             } else {
                 Text(t("stores.chooseAsMyStore")).frame(maxWidth: .infinity)
             }

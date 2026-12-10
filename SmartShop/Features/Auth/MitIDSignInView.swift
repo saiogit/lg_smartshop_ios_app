@@ -165,8 +165,7 @@ struct MitIDSignInView: View {
 
     private func signedIn(didRegister: Bool) -> some View {
         VStack(spacing: Theme.Spacing.md) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 36, weight: .black))
+            LucideIcon("check", size: 36)
                 .foregroundStyle(.white)
                 .frame(width: 80, height: 80)
                 .background(Theme.Colors.lime, in: .circle)

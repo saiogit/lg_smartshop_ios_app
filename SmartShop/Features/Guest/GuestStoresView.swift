@@ -78,14 +78,14 @@ struct GuestStoresView: View {
                     Button {
                         if let url = store.directionsURL { openURL(url) }
                     } label: {
-                        Label(t("tourist.directions"), systemImage: "location.north.line")
+                        Label(t("tourist.directions"), symbol: "location.north.line")
                     }
                     .buttonStyle(PillButtonStyle(background: Theme.Colors.green))
 
                     Button {
                         if let url = store.dialURL { openURL(url) }
                     } label: {
-                        Label(t("tourist.call"), systemImage: "phone")
+                        Label(t("tourist.call"), symbol: "phone")
                             .font(Theme.display(.subheadline, weight: .bold))
                             .foregroundStyle(Theme.Colors.green)
                             .padding(.horizontal, 20)

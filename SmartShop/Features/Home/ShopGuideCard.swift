@@ -151,8 +151,7 @@ struct ShopGuideCard: View {
         systemName: String, style: CircleStyle, label: String, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 18, weight: .semibold))
+            SymbolImage(name: systemName, size: 18)
                 .foregroundStyle(style == .outline ? Theme.Colors.green : .white)
                 .frame(width: 44, height: 44)
                 .background {

@@ -89,5 +89,10 @@ nonisolated struct BannerDTO: Decodable, Sendable {
     var placement: String
     var imageUrl: String?
     var alt: String?
+    /// Deprecated by the server; ignored.
     var linkUrl: String?
+    /// First and last day live (`YYYY-MM-DD`), or missing/null. Absent until
+    /// the next backend release reaches dev.
+    var validFrom: String?
+    var validTo: String?
 }

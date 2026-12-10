@@ -4785,19 +4785,19 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der er ingen tilbud lige nu. Kig forbi igen snart."
+            "value" : "Ingen tilbud i denne uge"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerade gibt es keine Angebote. Schau bald wieder vorbei."
+            "value" : "Keine Angebote diese Woche"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There are no offers right now. Check back soon."
+            "value" : "No offers this week"
           }
         }
       }
@@ -4890,6 +4890,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offers"
+          }
+        }
+      }
+    },
+    "home.offersPeriod" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gælder fra d. {from} til og med d. {to} {year}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gültig vom {from} bis einschließlich {to} {year}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valid from {from} through {to} {year}"
           }
         }
       }
@@ -15766,6 +15789,75 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verify with MitID, passport or driving licence"
+          }
+        }
+      }
+    },
+    "verify.gate.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekræft din identitet først"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätige zuerst deine Identität"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify your identity first"
+          }
+        }
+      }
+    },
+    "verify.gate.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For at bruge Smart Shop 24-7 skal du først bekræfte din identitet. Det tager kun et minut."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Smart Shop 24-7 zu nutzen, musst du zuerst deine Identität bestätigen. Es dauert nur eine Minute."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use Smart Shop 24-7, you need to verify your identity first. It only takes a minute."
+          }
+        }
+      }
+    },
+    "verify.gate.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekræft nu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt bestätigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify now"
           }
         }
       }

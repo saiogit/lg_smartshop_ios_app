@@ -118,8 +118,7 @@ struct ResetPasswordView: View {
 
     private var done: some View {
         VStack(spacing: Theme.Spacing.md) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 56))
+            LucideIcon("circle-check", size: 56)
                 .foregroundStyle(Theme.Colors.lime)
             Text(t("reset.doneTitle")).font(Theme.display(.title))
             Text(t("reset.doneText"))

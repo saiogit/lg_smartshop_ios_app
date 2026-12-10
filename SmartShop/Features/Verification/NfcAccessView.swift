@@ -91,7 +91,7 @@ struct NfcAccessView: View {
                 OvalIcon(systemName: icon, size: CGSize(width: 80, height: 56))
                 Text(title).font(Theme.display(.title3, weight: .bold)).foregroundStyle(Theme.Colors.green)
                 Text(sub).font(Theme.body(.subheadline)).foregroundStyle(Theme.Colors.green.opacity(0.7))
-                Label(t("verify.nfc.tap"), systemImage: "iphone")
+                Label(t("verify.nfc.tap"), symbol: "iphone")
                     .font(Theme.body(.caption, weight: .semibold)).foregroundStyle(Theme.Colors.green.opacity(0.6))
             }
             .frame(maxWidth: .infinity)
@@ -107,11 +107,11 @@ struct NfcAccessView: View {
         VStack(spacing: Theme.Spacing.md) {
             switch phase {
             case .scanning:
-                Image(systemName: "wave.3.right").font(.system(size: 44)).foregroundStyle(Theme.Colors.lime)
+                LucideIcon("nfc", size: 44).foregroundStyle(Theme.Colors.lime)
                     .symbolEffect(.pulse)
                 Text(t("verify.nfc.scanning")).font(Theme.display(.title2)).foregroundStyle(.white)
             case .ok(let point, let doorOpened, let message):
-                Image(systemName: point == .door ? "door.left.hand.open" : "barcode.viewfinder").font(.system(size: 44)).foregroundStyle(Theme.Colors.lime)
+                SymbolImage(name: point == .door ? "door.left.hand.open" : "barcode.viewfinder", size: 44).foregroundStyle(Theme.Colors.lime)
                 // A grant is not an open door: never say "the door is open"
                 // when no door moved.
                 Text(point == .checkout ? t("verify.nfc.checkoutOk") : doorOpened ? t("verify.nfc.doorOk") : t("verify.nfc.doorSilent"))
@@ -123,7 +123,7 @@ struct NfcAccessView: View {
                     .buttonStyle(PillButtonStyle(background: Theme.Colors.lime))
                     .padding(.top, 8)
             case .denied(let message, let reason):
-                Image(systemName: "xmark.shield").font(.system(size: 44)).foregroundStyle(Theme.Colors.red)
+                LucideIcon("shield-x", size: 44).foregroundStyle(Theme.Colors.red)
                 Text(t("verify.nfc.denied")).font(Theme.display(.title2)).foregroundStyle(Theme.Colors.green)
                 Text(message ?? t("verify.nfc.deniedReason"))
                     .font(Theme.body(.subheadline)).foregroundStyle(Theme.Colors.green.opacity(0.7)).multilineTextAlignment(.center)

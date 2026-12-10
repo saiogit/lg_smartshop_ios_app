@@ -36,8 +36,7 @@ struct FaqView: View {
                                     .foregroundStyle(Theme.Colors.green)
                                     .multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 16, weight: .semibold))
+                                LucideIcon("chevron-down", size: 16)
                                     .foregroundStyle(Theme.Colors.green.opacity(0.6))
                                     .rotationEffect(.degrees(expanded ? 180 : 0))
                             }

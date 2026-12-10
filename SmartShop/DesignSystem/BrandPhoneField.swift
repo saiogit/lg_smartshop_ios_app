@@ -82,8 +82,7 @@ struct BrandPhoneField: View {
                     .font(Theme.body(.body))
                     .foregroundStyle(Theme.Colors.ink)
                 if !isDisabled {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
+                    LucideIcon("chevron-down", size: 11)
                         .foregroundStyle(Theme.Colors.ink.opacity(0.45))
                 }
                 Rectangle()
@@ -133,8 +132,7 @@ struct CountryPickerSheet: View {
                                 .font(Theme.body(.body))
                                 .foregroundStyle(Theme.Colors.ink.opacity(0.55))
                             if country == selected {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 14, weight: .bold))
+                                LucideIcon("check", size: 14)
                                     .foregroundStyle(Theme.Colors.green)
                             }
                         }
@@ -158,7 +156,7 @@ struct CountryPickerSheet: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Theme.Colors.ink.opacity(0.45))
+            LucideIcon("search", size: 17).foregroundStyle(Theme.Colors.ink.opacity(0.45))
             TextField(t("phone.country.search"), text: $query)
                 .font(Theme.body(.body))
                 .textInputAutocapitalization(.never)

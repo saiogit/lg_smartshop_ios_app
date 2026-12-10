@@ -115,8 +115,7 @@ struct OnboardingView: View {
             Group {
                 if index > 0 {
                     Button { go(index - 1) } label: {
-                        Image(systemName: "arrow.left")
-                            .font(.system(size: 16, weight: .semibold))
+                        LucideIcon("arrow-left", size: 16)
                             .foregroundStyle(Theme.Colors.green)
                             .rotationEffect(.degrees(8))
                             .frame(width: 56, height: 40)

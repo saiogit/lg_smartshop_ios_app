@@ -293,8 +293,7 @@ struct MitIDView: View {
     private var verified: some View {
         AppScreen(tone: .light) {
             VStack(spacing: 0) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 36, weight: .black))
+                LucideIcon("check", size: 36)
                     .foregroundStyle(.white)
                     .frame(width: 80, height: 80)
                     .background(Theme.Colors.lime, in: .circle)

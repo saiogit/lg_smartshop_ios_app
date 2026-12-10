@@ -28,8 +28,7 @@ struct AuthHeader: View {
                 Button {
                     if let onBack { onBack() } else { dismiss() }
                 } label: {
-                    Image(systemName: "arrow.left")
-                        .font(Theme.body(.body, weight: .semibold))
+                    LucideIcon("arrow-left", size: 17)
                         .foregroundStyle(.white)
                         .frame(width: 56, height: 40)
                         .background {

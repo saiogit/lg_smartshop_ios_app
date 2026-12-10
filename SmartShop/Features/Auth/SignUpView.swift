@@ -227,10 +227,9 @@ struct SignUpView: View {
                                 submitForReview: { try await model.submitDocument($0, front: $1, back: $2) }
                             )
                             .padding(4).background(.white.opacity(0.95), in: .rect(cornerRadius: Theme.Radius.card))
-                            skipButton
                         case 3:
-                            // No skip on phone or email: verifying is what moves
-                            // sign-up on (phone, then email, then welcome).
+                            // No skip on any step: verifying is what moves sign-up on
+                            // (ID, then phone, then email, then welcome).
                             OtpSection(kind: .phone, tone: .dark, initialDestination: model.phone) { model.advance() }
                         default:
                             OtpSection(kind: .email, tone: .dark, initialDestination: model.email) { model.advance() }
@@ -249,24 +248,17 @@ struct SignUpView: View {
                     .padding(.vertical, Theme.Spacing.xl)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .scrollIndicators(.hidden)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(model.step > 1)
     }
 
-    /// Leaves the ID document for later; it can be verified from the profile
-    /// afterwards. Phone and email have no skip.
-    private var skipButton: some View {
-        Button(t("otp.otp.skip")) { model.advance() }
-            .buttonStyle(.brandLink)
-            .accessibilityIdentifier("signupSkipId")
-    }
-
     /// The document is queued for a person to look at, so the tick on step 2
     /// means "sent", not "verified".
     private var documentPendingNote: some View {
-        Label(t("verify.verify.statusPending"), systemImage: "clock")
+        Label(t("verify.verify.statusPending"), symbol: "clock")
             .font(Theme.body(.subheadline, weight: .semibold))
             .foregroundStyle(.white.opacity(0.9))
             .padding(.horizontal, 14).padding(.vertical, 8)
@@ -290,7 +282,7 @@ struct SignUpView: View {
                 let active = model.step == n
                 Group {
                     if passed {
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold))
+                        LucideIcon("check", size: 13)
                     } else {
                         Text("\(n)").font(Theme.body(.subheadline, weight: .bold))
                     }
@@ -316,12 +308,14 @@ struct SignUpView: View {
                 .multilineTextAlignment(.center)
 
             Group {
-            BrandTextField(label: t("signup.fields.firstName"), placeholder: t("signup.placeholders.firstName"),
-                           text: $model.fornavn, error: model.errors[.fornavn].map { t($0) },
-                           contentType: .givenName, autocapitalization: .words)
-            BrandTextField(label: t("signup.fields.lastName"), placeholder: t("signup.placeholders.lastName"),
-                           text: $model.efternavn, error: model.errors[.efternavn].map { t($0) },
-                           contentType: .familyName, autocapitalization: .words)
+            HStack(alignment: .top, spacing: Theme.Spacing.md) {
+                BrandTextField(label: t("signup.fields.firstName"), placeholder: t("signup.placeholders.firstName"),
+                               text: $model.fornavn, error: model.errors[.fornavn].map { t($0) },
+                               contentType: .givenName, autocapitalization: .words)
+                BrandTextField(label: t("signup.fields.lastName"), placeholder: t("signup.placeholders.lastName"),
+                               text: $model.efternavn, error: model.errors[.efternavn].map { t($0) },
+                               contentType: .familyName, autocapitalization: .words)
+            }
             AddressField(label: t("signup.fields.address"), text: $model.adresse,
                          error: model.errors[.adresse].map { t($0) },
                          placeholder: t("signup.placeholders.address"), tone: .onGreen) { model.apply($0) }

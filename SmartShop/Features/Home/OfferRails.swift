@@ -14,6 +14,9 @@ import Combine
 /// problem for people with vestibular disorders.
 struct WeekendOffersRail: View {
     let offers: [Offer]
+    /// True while the full-screen viewer is open, so the banners underneath
+    /// do not advance behind it.
+    var paused = false
     var onSelect: (Int) -> Void
 
     @Environment(\.strings) private var t
@@ -21,7 +24,9 @@ struct WeekendOffersRail: View {
 
     @State private var index = 0
     @State private var scrolled: Int?
-    @State private var isPaused = false
+    /// A finger on the carousel. Only a touch pauses it: scrolling to the next
+    /// banner by itself must not, or it would stop after one advance.
+    @State private var isTouching = false
 
     private let advance = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
@@ -56,8 +61,9 @@ struct WeekendOffersRail: View {
                 RoundedRectangle(cornerRadius: Theme.Radius.field)
                     .strokeBorder(Theme.Colors.lime.opacity(0.6), lineWidth: 2)
             }
+            .onScrollPhaseChange { _, phase in isTouching = (phase == .interacting) }
             .onChange(of: scrolled) { _, new in
-                if let new { index = new; isPaused = true }
+                if let new { index = new }
             }
 
             PageDots(count: offers.count, index: $index)
@@ -67,7 +73,7 @@ struct WeekendOffersRail: View {
             withAnimation(.easeInOut(duration: 0.4)) { scrolled = new }
         }
         .onReceive(advance) { _ in
-            guard !isPaused, !reduceMotion, offers.count > 1 else { return }
+            guard !paused, !isTouching, !reduceMotion, offers.count > 1 else { return }
             index = (index + 1) % offers.count
         }
     }
@@ -85,14 +91,10 @@ struct WeeklyOffersRail: View {
             HStack(spacing: Theme.Spacing.md) {
                 ForEach(Array(offers.enumerated()), id: \.element.id) { offset, offer in
                     Button { onSelect(offset) } label: {
-                        ArtworkImage(offer.artwork, label: offer.alt(t))
-                            .padding(Theme.Spacing.sm)
-                            .frame(width: 190, height: 190)
-                            .background(.white, in: .rect(cornerRadius: Theme.Radius.field))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: Theme.Radius.field)
-                                    .strokeBorder(Theme.Colors.lime.opacity(0.6), lineWidth: 2)
-                            }
+                        PosterCard(offer: offer)
+                            // About 1.7 cards show, so there is visibly more.
+                            .containerRelativeFrame(.horizontal) { width, _ in width / 1.7 }
+                            .aspectRatio(1, contentMode: .fit)
                     }
                     .buttonStyle(PressScaleButtonStyle())
                     .accessibilityLabel(t("home.showOfferImage"))
@@ -106,6 +108,26 @@ struct WeeklyOffersRail: View {
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
+    }
+}
+
+/// A square poster card: the poster fits inside, never cropped, on white with a
+/// light-lime border and a soft shadow. The size is the caller's.
+struct PosterCard: View {
+    let offer: Offer
+
+    @Environment(\.strings) private var t
+
+    var body: some View {
+        ArtworkImage(offer.artwork, label: offer.alt(t))
+            .padding(Theme.Spacing.sm)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.white, in: .rect(cornerRadius: Theme.Radius.field))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Radius.field)
+                    .strokeBorder(Theme.Colors.lime.opacity(0.6), lineWidth: 2)
+            }
+            .shadow(color: Theme.Colors.green.opacity(0.10), radius: 6, y: 3)
     }
 }
 

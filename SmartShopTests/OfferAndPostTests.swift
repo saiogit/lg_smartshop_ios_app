@@ -85,50 +85,77 @@ struct APIOfferServiceTests {
         #expect(await service.weekendOffers().isEmpty)
     }
 
-    @Test("only a web link is followed")
-    func links() async {
+    @Test("a banner with no image is skipped, and the rows keep the order sent")
+    func skipsRowsWithoutAnImage() async {
         let (service, exchange) = makeService()
         exchange.queue(.init(status: 200, body: """
         {"success":true,"data":[
-          {"id":"a","placement":"weekend","imageUrl":null,"alt":null,"linkUrl":"https://smartshop.dk/tilbud","storeId":null},
-          {"id":"b","placement":"weekend","imageUrl":null,"alt":null,"linkUrl":"javascript:alert(1)","storeId":null}]}
+          {"id":"b","placement":"weekly","imageUrl":"https://x.dk/b.png","alt":"B","storeId":null},
+          {"id":"gap","placement":"weekly","imageUrl":null,"alt":null,"storeId":null},
+          {"id":"a","placement":"weekly","imageUrl":"https://x.dk/a.png","alt":"A","storeId":null}]}
         """))
 
-        let banners = await service.weekendOffers()
-        #expect(banners.first?.link?.absoluteString == "https://smartshop.dk/tilbud")
-        #expect(banners.last?.link == nil)
+        let banners = await service.weeklyOffers()
+        #expect(banners.map(\.id) == ["b", "a"])
     }
 
-    @Test("campaign offers read both discount kinds, and a numeric string")
-    func campaignOffers() async throws {
+    @Test("the dates are read, and a response without them still loads")
+    func validDates() async {
         let (service, exchange) = makeService()
         exchange.queue(.init(status: 200, body: """
         {"success":true,"data":[
-          {"id":"o1","headline":"20% på kaffe","body":null,"imageUrl":null,"discountType":"percentage",
-           "discountValue":20,"code":null,"validTo":"2026-10-01T21:59:59.000Z","storeId":null},
-          {"id":"o2","headline":"10 kr. rabat","body":"På alt brød","imageUrl":"https://x.dk/b.png","discountType":"fixed_amount",
-           "discountValue":"10.00","code":"BROED","validTo":null,"storeId":"s1"},
-          {"id":"o3","headline":"2 for 1","body":null,"imageUrl":null,"discountType":"bundle",
-           "discountValue":null,"code":null,"validTo":null,"storeId":null}]}
+          {"id":"a","placement":"weekly","imageUrl":"https://x.dk/a.png","alt":null,"validFrom":"2026-07-27","validTo":"2026-08-09","linkUrl":"https://x.dk"},
+          {"id":"b","placement":"weekly","imageUrl":"https://x.dk/b.png","alt":null}]}
         """))
 
-        let offers = try await service.campaignOffers()
-        #expect(offers.map(\.discount) == [.percentage(20), .amount(10), .other])
-        // No artwork is still an offer: the discount is the point.
-        #expect(offers[0].artwork == .missing)
-        #expect(offers[0].validTo != nil)
-        #expect(offers[1].artwork == .remote(URL(string: "https://x.dk/b.png")!))
-        #expect(offers[1].code == "BROED")
-        #expect(exchange.recorded.first?.value(forHTTPHeaderField: "Authorization") == "Bearer a")
+        let banners = await service.weeklyOffers()
+        #expect(banners.count == 2)
+        #expect(banners[0].validFrom == "2026-07-27")
+        #expect(banners[0].validTo == "2026-08-09")
+        // Before the next backend release the fields are not sent at all.
+        #expect(banners[1].validFrom == nil)
     }
 
-    @Test("signed out, the offers page fails rather than showing nothing")
-    func offersNeedToken() async {
-        let (service, exchange) = makeService()
-        exchange.queue(.init(status: 401, body: #"{"success":false,"message":"Missing or malformed bearer token","code":"UNAUTHORIZED","data":null}"#))
-        exchange.queue(.init(status: 401, body: #"{"success":false,"message":"Missing or malformed bearer token","code":"UNAUTHORIZED","data":null}"#))
+    @Test("the weekly list is public: no token is sent, and a 401 is not special")
+    func publicRead() async throws {
+        let (client, exchange) = makeStubbedClient(tokens: FakeTokenStore())
+        let service = APIOfferService(client: client)
+        exchange.queue(.init(status: 200, body: Self.liveBanners))
 
-        await #expect(throws: (any Error).self) { _ = try await service.campaignOffers() }
+        _ = await service.weeklyOffers(storeID: nil)
+        let url = try #require(exchange.recorded.first?.url)
+        #expect(url.path == "/mobile/banners")
+        #expect(exchange.recorded.first?.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+}
+
+@Suite("Offer period")
+struct OfferPeriodTests {
+    private func offer(_ id: String, from: String?, to: String?) -> Offer {
+        Offer(id: id, artwork: .missing, altText: nil, validFrom: from, validTo: to)
+    }
+
+    @Test("every poster with the same two dates gives a line, without leading zeros")
+    func sameDates() {
+        let period = OfferPeriod(offers: [
+            offer("a", from: "2026-07-27", to: "2026-08-09"),
+            offer("b", from: "2026-07-27", to: "2026-08-09"),
+        ])
+        #expect(period == OfferPeriod(offers: [offer("a", from: "2026-07-27", to: "2026-08-09")]))
+        #expect(period?.from == "27/7")
+        #expect(period?.to == "9/8")
+        #expect(period?.year == 2026)
+    }
+
+    @Test("different dates, a missing date, or no posters give no line")
+    func noLine() {
+        #expect(OfferPeriod(offers: [
+            offer("a", from: "2026-07-27", to: "2026-08-09"),
+            offer("b", from: "2026-07-28", to: "2026-08-09"),
+        ]) == nil)
+        #expect(OfferPeriod(offers: [offer("a", from: nil, to: "2026-08-09")]) == nil)
+        #expect(OfferPeriod(offers: [offer("a", from: "2026-07-27", to: nil)]) == nil)
+        #expect(OfferPeriod(offers: []) == nil)
     }
 }
 

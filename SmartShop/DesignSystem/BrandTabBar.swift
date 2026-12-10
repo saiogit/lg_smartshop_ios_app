@@ -48,25 +48,26 @@ struct BrandTabBar: View {
     var selection: AppTab?
     /// When true, Home and Contests are locked and open the account gate.
     var guest = false
+    /// When true, everything but More is locked and opens the verify popup.
+    /// Used while the customer has not finished verifying.
+    var restricted = false
     var onSelect: (AppTab) -> Void
     var onLocked: () -> Void = {}
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                let locked = guest && !tab.guestOk
+                let locked = (guest && !tab.guestOk) || (restricted && tab != .more)
                 let active = tab == selection
                 Button {
                     if locked { onLocked() } else { onSelect(tab) }
                 } label: {
                     VStack(spacing: Theme.Spacing.xs) {
-                        Image(systemName: tab.systemImage)
-                            .font(.system(size: 22, weight: .regular))
+                        icon(for: tab)
                             .frame(height: 26)
                             .overlay(alignment: .topTrailing) {
                                 if locked {
-                                    Image(systemName: "lock.fill")
-                                        .font(.system(size: 8, weight: .black))
+                                    LucideIcon("lock", size: 8)
                                         .padding(3)
                                         .background(Theme.Colors.lime, in: .circle)
                                         .offset(x: 8, y: -4)
@@ -100,6 +101,11 @@ struct BrandTabBar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(t("tabs.menu"))
+    }
+
+    /// The design's own tab icons: house, map pin, gift and grid.
+    private func icon(for tab: AppTab) -> some View {
+        SymbolImage(name: tab.systemImage, size: 22)
     }
 }
 

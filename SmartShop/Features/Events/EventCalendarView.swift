@@ -138,7 +138,7 @@ struct EventCalendarView: View {
 
     private func navButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+            SymbolImage(name: icon, size: 16).foregroundStyle(.white)
                 .rotationEffect(.degrees(8)).frame(width: 56, height: 40)
                 .background(Theme.Colors.green, in: .ellipse)
         }
@@ -151,7 +151,7 @@ struct EventCalendarView: View {
         let ticket = event.myTicket.flatMap { $0.isHeld ? $0 : nil }
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Label(event.day?.formatted(Date.FormatStyle(date: .long).locale(locale)) ?? event.date, systemImage: "calendar")
+                Label(event.day?.formatted(Date.FormatStyle(date: .long).locale(locale)) ?? event.date, symbol: "calendar")
                     .font(Theme.body(.caption, weight: .bold)).foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 5).background(Theme.Colors.green, in: .capsule)
                 Text(event.priceKr == 0 ? t("events.free") : "\(t("events.price")): \(event.priceKr) kr.")
@@ -163,8 +163,8 @@ struct EventCalendarView: View {
             Text(event.title(lang)).font(Theme.display(.title3, weight: .heavy)).foregroundStyle(Theme.Colors.green)
             Text(event.body(lang)).font(Theme.body(.subheadline)).lineSpacing(3).foregroundStyle(Theme.Colors.green.opacity(0.7))
             HStack(spacing: 16) {
-                Label(event.time, systemImage: "clock")
-                Label(event.place(lang), systemImage: "mappin.and.ellipse")
+                Label(event.time, symbol: "clock")
+                Label(event.place(lang), symbol: "mappin.and.ellipse")
             }
             .font(Theme.body(.caption)).foregroundStyle(Theme.Colors.green.opacity(0.6))
 
@@ -172,7 +172,7 @@ struct EventCalendarView: View {
                 if let ticket {
                     ticketBox(ticket)
                 } else if event.soldOut {
-                    Label(t("events.soldOut"), systemImage: "xmark.circle")
+                    Label(t("events.soldOut"), symbol: "xmark.circle")
                         .font(Theme.display(.subheadline, weight: .bold)).foregroundStyle(Theme.Colors.green.opacity(0.6))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -181,7 +181,7 @@ struct EventCalendarView: View {
                     Button {
                         Task { await buy(event) }
                     } label: {
-                        Label(buying == event.id ? t("events.joiningWaitingList") : t("events.joinWaitingList"), systemImage: "clock")
+                        Label(buying == event.id ? t("events.joiningWaitingList") : t("events.joinWaitingList"), symbol: "clock")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(WidePillButtonStyle(background: Theme.Colors.lime))
@@ -200,11 +200,11 @@ struct EventCalendarView: View {
     private func ticketBox(_ ticket: EventTicket) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if ticket.isOnWaitingList {
-                Label(t("events.onWaitingList"), systemImage: "clock")
+                Label(t("events.onWaitingList"), symbol: "clock")
                     .font(Theme.display(.subheadline, weight: .bold)).foregroundStyle(Theme.Colors.green)
                 Text(reservedNote(ticket)).font(Theme.body(.caption)).foregroundStyle(Theme.Colors.green.opacity(0.7))
             } else {
-                Label(t("events.ticketBought"), systemImage: "ticket")
+                Label(t("events.ticketBought"), symbol: "ticket")
                     .font(Theme.display(.subheadline, weight: .bold)).foregroundStyle(Theme.Colors.green)
                 Text(t("events.ticketBoughtNote")).font(Theme.body(.caption)).foregroundStyle(Theme.Colors.green.opacity(0.7))
             }

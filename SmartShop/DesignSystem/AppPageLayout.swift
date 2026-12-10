@@ -112,7 +112,7 @@ struct GuestBackLink: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.sm) {
-                Image(systemName: "arrow.left")
+                LucideIcon("arrow-left", size: 17)
                 Text(title)
             }
             .font(Theme.body(.subheadline, weight: .semibold))
@@ -143,8 +143,7 @@ struct OvalIcon: View {
     var size: CGSize = CGSize(width: 56, height: 40)
 
     var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: size.height * 0.45, weight: .semibold))
+        SymbolImage(name: systemName, size: size.height * 0.45)
             .foregroundStyle(foreground)
             .rotationEffect(.degrees(8))
             .frame(width: size.width, height: size.height)

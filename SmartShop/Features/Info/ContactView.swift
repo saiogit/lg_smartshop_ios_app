@@ -64,8 +64,7 @@ private extension ContactView {
                     // The message is stored either way, and "it failed" would
                     // only invite someone to send it twice.
                     HStack(spacing: 12) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 28))
+                        LucideIcon("circle-check", size: 28)
                             .foregroundStyle(Theme.Colors.lime)
                         Text(t("contact.form.sent"))
                             .font(Theme.body(.subheadline))
@@ -172,8 +171,7 @@ struct InfoRow: View {
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if showsChevron {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 16, weight: .semibold))
+                    LucideIcon("chevron-right", size: 16)
                         .foregroundStyle(Theme.Colors.green.opacity(0.6))
                 }
             }

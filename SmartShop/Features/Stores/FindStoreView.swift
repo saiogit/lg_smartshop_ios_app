@@ -36,8 +36,7 @@ struct FindStoreView: View {
     /// Lime heart on a green oval, with a count badge when there are favourites.
     private var favoritesButton: some View {
         Button { path.append(.favorites) } label: {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 22, weight: .semibold))
+            LucideIcon("heart-fill", size: 22)
                 .foregroundStyle(Theme.Colors.lime)
                 .rotationEffect(.degrees(8))
                 .frame(width: 64, height: 44)
@@ -91,7 +90,7 @@ struct FindStoreView: View {
 
     private var searchField: some View {
         HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
+            LucideIcon("search", size: 17)
                 .foregroundStyle(Theme.Colors.green.opacity(0.5))
             TextField(t("stores.searchPlaceholder"), text: $query)
                 .font(Theme.body(.body))

@@ -27,8 +27,7 @@ struct LanguagePageView: View {
                                 .foregroundStyle(Theme.Colors.green)
                             Spacer(minLength: 0)
                             if active {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 18, weight: .bold))
+                                LucideIcon("check", size: 18)
                                     .foregroundStyle(Theme.Colors.green)
                             }
                         }

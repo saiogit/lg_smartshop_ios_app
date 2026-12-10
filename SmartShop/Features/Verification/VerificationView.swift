@@ -41,7 +41,7 @@ struct VerificationView: View {
             if info.status == .verified {
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                     HStack(spacing: 12) {
-                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.Colors.green)
+                        LucideIcon("badge-check", size: 17).foregroundStyle(Theme.Colors.green)
                         Text(t("verify.verify.done")).font(Theme.display(.body, weight: .bold)).foregroundStyle(Theme.Colors.green)
                     }
                     Button(t("verify.verify.continueApp"), action: onDone)

@@ -227,8 +227,7 @@ struct CheckboxToggleStyle: ToggleStyle {
                     .frame(width: 24, height: 24)
                     .overlay {
                         if configuration.isOn {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 14, weight: .bold))
+                            LucideIcon("check", size: 14)
                                 .foregroundStyle(.white)
                         }
                     }

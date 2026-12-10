@@ -153,11 +153,6 @@ struct PinSetupView: View {
                 if let key = model.errorKey {
                     Text(t(key)).font(Theme.body(.subheadline)).multilineTextAlignment(.center)
                 }
-
-                Button(t("otp.otp.skip")) { model.skip() }
-                    .buttonStyle(.brandOutline)
-                    .disabled(model.isSaving)
-                    .accessibilityIdentifier("pinSkip")
             }
 
             Spacer()
@@ -167,8 +162,7 @@ struct PinSetupView: View {
 
     private func locationStep(_ model: PinSetupModel) -> some View {
         VStack(spacing: Theme.Spacing.md) {
-            Image(systemName: "mappin.and.ellipse")
-                .font(.system(size: 28, weight: .semibold))
+            LucideIcon("map-pin", size: 28)
                 .foregroundStyle(.white)
                 .frame(width: 80, height: 64)
                 .background(Theme.Colors.lime, in: .ellipse)
