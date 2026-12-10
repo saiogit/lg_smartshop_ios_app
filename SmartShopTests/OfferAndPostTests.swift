@@ -177,6 +177,21 @@ struct APIPostServiceTests {
         #expect(posts[1].media == nil)
     }
 
+    @Test("a post with a null title and body still loads, and media alt is kept")
+    func nullTitleAndAlt() async throws {
+        let (service, exchange) = makeService()
+        exchange.queue(.init(status: 200, body: """
+        {"success":true,"message":"Success","data":[
+          {"id":"a","date":"2026-12-01","category":"news","title":null,"body":null,"media":{"type":"image","url":"https://x.dk/a.jpg","alt":"Billede"}},
+          {"id":"b","date":"2026-12-02","category":"news","title":"Med titel","body":"x","media":null}]}
+        """))
+
+        let posts = try await service.posts(limit: nil)
+        #expect(posts.count == 2)
+        #expect(posts[0].title(.da) == "")
+        #expect(posts[0].media?.alt(.da) == "Billede")
+    }
+
     @Test("a store id is sent as storeId, and left out when there is none")
     func storeScoped() async throws {
         let (service, exchange) = makeService()

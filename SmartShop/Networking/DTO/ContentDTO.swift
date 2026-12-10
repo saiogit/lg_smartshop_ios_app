@@ -35,16 +35,18 @@ nonisolated struct PostDTO: Decodable, Sendable {
     /// `news`, `opening_soon`, `from_opening` on dev — an open set, so a
     /// string rather than an enum.
     var category: String?
+    /// Can be null on the server, so an empty string stands in.
     var title: String
     var body: String?
     /// An image key or URL.
     ///
-    /// Sent as a plain string until now. The newer contract describes it as
-    /// `{ "url": …, "type": "image" }`, so both are read: a post must not
-    /// vanish, or take the whole board with it, over the shape of one field.
+    /// The server sends `{ type, url, alt }` or null. A plain string is still
+    /// read, harmlessly: a post must not vanish, or take the whole board with
+    /// it, over the shape of one field.
     var media: String?
     /// `image` or `video` when the server says; nil for the plain-string shape.
     var mediaType: String?
+    var mediaAlt: String?
 
     enum CodingKeys: String, CodingKey {
         case id, date, category, title, body, media
@@ -53,6 +55,7 @@ nonisolated struct PostDTO: Decodable, Sendable {
     private struct MediaObject: Decodable {
         var url: String?
         var type: String?
+        var alt: String?
     }
 
     init(from decoder: any Decoder) throws {
@@ -60,17 +63,20 @@ nonisolated struct PostDTO: Decodable, Sendable {
         id = try c.decode(String.self, forKey: .id)
         date = try c.decode(String.self, forKey: .date)
         category = try c.decodeIfPresent(String.self, forKey: .category)
-        title = try c.decode(String.self, forKey: .title)
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
         body = try c.decodeIfPresent(String.self, forKey: .body)
         if let text = try? c.decodeIfPresent(String.self, forKey: .media) {
             media = text
             mediaType = nil
+            mediaAlt = nil
         } else if let object = try? c.decodeIfPresent(MediaObject.self, forKey: .media) {
             media = object.url
             mediaType = object.type
+            mediaAlt = object.alt
         } else {
             media = nil
             mediaType = nil
+            mediaAlt = nil
         }
     }
 }

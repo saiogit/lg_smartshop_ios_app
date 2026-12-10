@@ -5,9 +5,9 @@
 
 import Foundation
 
-/// Danish address lookup. Suggestions come from the Mobile API; the postcode,
-/// town and geocoding calls below still go to DAWA, which is shut down (see
-/// the open question for backend).
+/// Danish address lookup, all through the Mobile API: street suggestions from
+/// `/mobile/addresses/autocomplete`, postcode and town from
+/// `/mobile/addresses/postcodes`. DAWA is shut down and no longer called.
 /// Port of `AddressAutocomplete.tsx` and `usePostalCitySync.ts`.
 struct DanishAddressService: Sendable {
     struct Suggestion: Identifiable, Hashable, Sendable {
@@ -52,32 +52,39 @@ struct DanishAddressService: Sendable {
         }
     }
 
+    /// One row of `GET /mobile/addresses/postcodes`.
+    private nonisolated struct PostcodeRow: Decodable, Sendable {
+        var postalCode: String?
+        var city: String?
+    }
+
+    /// One endpoint answers both directions: a postcode gives its town, the
+    /// start of a town name gives its postcodes. `[]` is a normal answer (no
+    /// provider configured yet) and so is a failed call: the fields stay free
+    /// text.
+    private func postcodes(matching q: String) async -> [PostcodeRow] {
+        let request = APIRequest.get(
+            "/mobile/addresses/postcodes",
+            query: [URLQueryItem(name: "q", value: q), URLQueryItem(name: "limit", value: "8")],
+            auth: .forbidden
+        )
+        let rows: [PostcodeRow]? = try? await LiveAPIClient(configuration: .current).send(request)
+        return rows ?? []
+    }
+
     /// Town for a four-digit postcode.
     func city(forPostalCode code: String) async -> String? {
         guard code.count == 4, code.allSatisfy(\.isNumber) else { return nil }
-        struct Row: Decodable { var navn: String? }
-        let row: Row? = await get(URL(string: Self.base + "/postnumre/\(code)"))
-        return row?.navn
+        return await postcodes(matching: code).first { $0.postalCode == code }?.city
     }
 
-    /// Postcode for a town name, only when the match is unambiguous.
+    /// Postcode for a town name, only when the match is unambiguous. A town can
+    /// have several postcodes, and the person chooses among those, not us.
     func postalCode(forCity name: String) async -> (code: String, city: String)? {
         let n = name.trimmingCharacters(in: .whitespaces)
         guard n.count >= 3 else { return nil }
-        var components = URLComponents(string: Self.base + "/postnumre")!
-        components.queryItems = [URLQueryItem(name: "navn", value: n)]
-        struct Row: Decodable { var nr: String?; var navn: String? }
-        guard let rows: [Row] = await get(components.url), rows.count == 1, let nr = rows[0].nr else { return nil }
-        return (nr, rows[0].navn ?? n)
-    }
-
-    private func get<T: Decodable>(_ url: URL?) async -> T? {
-        guard let url else { return nil }
-        var request = URLRequest(url: url)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200
-        else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
+        let rows = await postcodes(matching: n)
+        guard rows.count == 1, let code = rows[0].postalCode else { return nil }
+        return (code, rows[0].city ?? n)
     }
 }

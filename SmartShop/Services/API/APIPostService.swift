@@ -47,7 +47,7 @@ nonisolated struct APIPostService: PostService {
             Post.Media(
                 type: dto.mediaType ?? (Self.isVideo(url) ? "video" : "image"),
                 src: url.lastPathComponent,
-                alt: same(dto.title),
+                alt: same(dto.mediaAlt ?? dto.title),
                 url: url
             )
         }
