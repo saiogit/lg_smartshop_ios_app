@@ -52,7 +52,7 @@ struct DocumentInReviewCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            LucideIcon("clock", size: 17).foregroundStyle(Theme.Colors.green)
+            OvalIcon(systemName: "clock", background: Theme.Colors.lime, size: CGSize(width: 56, height: 44))
             Text(t("verify.verify.sentForReview")).font(Theme.display(.body, weight: .bold)).foregroundStyle(Theme.Colors.green)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -61,8 +61,6 @@ struct VerificationView: View {
                     }
                     OtpSection(kind: .phone, initialDestination: info.phone, alreadyVerified: info.phoneVerified)
                     OtpSection(kind: .email, initialDestination: info.email, alreadyVerified: info.emailVerified)
-                    Button(t("verify.verify.skip"), action: onDone)
-                        .font(Theme.body(.subheadline, weight: .semibold)).foregroundStyle(Theme.Colors.green).underline()
                 }
             }
         }
